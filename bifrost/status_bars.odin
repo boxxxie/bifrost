@@ -309,6 +309,15 @@ build_key_hints_paint :: proc(
 			mode_badge = fmt.tprintf("[COUNT: %dx] ", inp.repeat_count)
 		} else if inp.keymap_style == .Helix && inp.suffix_count > 0 {
 			mode_badge = fmt.tprintf("[SUFFIX: %dx] ", inp.suffix_count)
+		} else if inp.mode_badge_len > 0 {
+			n := min(inp.mode_badge_len, len(inp.mode_badge_buf))
+			mode_badge = fmt.tprintf("[%s] ", string(inp.mode_badge_buf[:n]))
+			if inp.mode_badge_fg.kind != .Default {
+				badge_fg = inp.mode_badge_fg
+			}
+			if inp.mode_badge_bg.kind != .Default {
+				badge_bg = inp.mode_badge_bg
+			}
 		}
 
 		if !splitter_resizing {

@@ -19,21 +19,24 @@ Command_Item :: struct {
 Command_Match :: struct {
 	item_idx: i32,
 	score:    i32,
+	dimmed:   bool,
 }
 
 Command_Palette :: struct {
-	id:            string,
-	input_id:      string,
-	list_id:       string,
-	toggle_action: string,
-	is_open:       bool,
-	commands:      [MAX_PALETTE_COMMANDS]Command_Item,
-	command_cnt:   int,
-	matches:       [MAX_PALETTE_COMMANDS]Command_Match,
-	match_count:   int,
-	last_query:    [MAX_TEXT_BYTES]byte,
-	last_q_len:    int,
-	dirty:         bool,
+	id:             string,
+	input_id:       string,
+	list_id:        string,
+	toggle_action:  string,
+	is_open:        bool,
+	commands:       [MAX_PALETTE_COMMANDS]Command_Item,
+	command_cnt:    int,
+	matches:        [MAX_PALETTE_COMMANDS]Command_Match,
+	match_count:    int,
+	last_query:     [MAX_TEXT_BYTES]byte,
+	last_q_len:     int,
+	last_avail_sig: u128,
+	has_avail_sig:  bool,
+	dirty:          bool,
 }
 
 command_palette_init :: proc(
@@ -149,8 +152,13 @@ ui_command_palette :: proc(
 				row_id  := fmt.tprintf("%s_item_%d", cp.list_id, m_idx)
 
 				is_sel := m_idx == slice.selected_row
-				fg := rgb(255, 230, 110) if is_sel else rgb(210, 220, 235)
-				st := Style_Flags{.Bold, .Reverse} if is_sel else Style_Flags{}
+				fg := rgb(115, 125, 140) if match.dimmed else (rgb(255, 230, 110) if is_sel else rgb(210, 220, 235))
+				st: Style_Flags
+				if match.dimmed {
+					st = Style_Flags{.Dim, .Reverse} if is_sel else Style_Flags{.Dim}
+				} else if is_sel {
+					st = Style_Flags{.Bold, .Reverse}
+				}
 				leaf(ctx, row_id, inner_w, 1, Box_Config{
 					width     = grow(1),
 					height    = fixed(1),
@@ -243,29 +251,68 @@ dispatch_palette_row :: proc(inp: ^Input_State, cp: ^Command_Palette, row_idx: i
 	return false
 }
 
-// Re-scores and sorts registered commands against `query` using subsequence fuzzy matching.
+@(private)
+lookup_palette_command_availability :: proc(inp: ^Input_State, action_id: u64) -> Action_Availability {
+	if inp == nil || action_id == 0 {
+		return .Enabled
+	}
+	for i := 0; i < inp.action_spec_cnt; i += 1 {
+		spec := inp.action_specs[i]
+		if spec.action_id == action_id {
+			return resolve_spec_availability(inp, spec)
+		}
+	}
+	return .Enabled
+}
+
+#assert(MAX_PALETTE_COMMANDS <= 64, "u128 availability signature packs 2 bits per palette command")
+
+@(private)
+compute_palette_avail_sig :: proc(cp: ^Command_Palette, inp: ^Input_State) -> u128 {
+	if cp == nil || inp == nil {
+		return 0
+	}
+	sig: u128 = 0
+	for i := 0; i < cp.command_cnt && i < 64; i += 1 {
+		avail := lookup_palette_command_availability(inp, cp.commands[i].action_id)
+		sig |= u128(u8(avail) & 0x3) << u128(i * 2)
+	}
+	return sig
+}
+
+// Re-scores and sorts registered commands against `query` using subsequence fuzzy matching,
+// omitting `.Hidden` actions and marking `.Disabled_Dimmed` actions dimmed.
 update_palette_matches :: proc(cp: ^Command_Palette, inp: ^Input_State, query: string) {
 	q_len := min(len(query), MAX_TEXT_BYTES)
 	query_changed := (q_len != cp.last_q_len) || (string(cp.last_query[:cp.last_q_len]) != query[:q_len])
-	if !cp.dirty && !query_changed {
+	avail_sig := compute_palette_avail_sig(cp, inp)
+	avail_changed := !cp.has_avail_sig || (avail_sig != cp.last_avail_sig)
+	if !cp.dirty && !query_changed && !avail_changed {
 		return
 	}
 
 	for i := 0; i < q_len; i += 1 {
 		cp.last_query[i] = query[i]
 	}
-	cp.last_q_len  = q_len
-	cp.dirty       = false
-	cp.match_count = 0
+	cp.last_q_len     = q_len
+	cp.last_avail_sig = avail_sig
+	cp.has_avail_sig  = true
+	cp.dirty          = false
+	cp.match_count    = 0
 
 	q_str := query[:q_len]
 	for i := 0; i < cp.command_cnt; i += 1 {
 		cmd := cp.commands[i]
+		avail := Action_Availability((avail_sig >> u128(i * 2)) & 0x3)
+		if avail == .Hidden {
+			continue
+		}
 		score, ok := fuzzy_score(cmd.label, cmd.category, q_str)
 		if ok {
 			cp.matches[cp.match_count] = Command_Match{
 				item_idx = i32(i),
 				score    = score,
+				dimmed   = avail == .Disabled_Dimmed,
 			}
 			cp.match_count += 1
 		}
@@ -282,10 +329,24 @@ update_palette_matches :: proc(cp: ^Command_Palette, inp: ^Input_State, query: s
 		cp.matches[j + 1] = cur
 	}
 
-	if query_changed && inp != nil {
+	if inp != nil {
 		slot := get_scroll_slot(inp, hash_id(cp.list_id))
-		slot.offset       = 0
-		slot.selected_row = 0
+		if query_changed {
+			slot.offset       = 0
+			slot.selected_row = 0
+		} else if cp.match_count <= 0 {
+			slot.offset       = 0
+			slot.selected_row = 0
+		} else {
+			if slot.selected_row < 0 {
+				slot.selected_row = 0
+			} else if int(slot.selected_row) >= cp.match_count {
+				slot.selected_row = i32(cp.match_count - 1)
+			}
+			vis := max(i32(1), slot.viewport_rows)
+			max_off := max(i32(0), i32(cp.match_count) - vis)
+			slot.offset = clamp(slot.offset, 0, min(max_off, slot.selected_row))
+		}
 	}
 }
 

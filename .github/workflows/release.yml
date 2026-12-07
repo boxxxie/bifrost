@@ -32,6 +32,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
+      ODIN_COLLECTIONS: -collection:actor=./deps/sleipnir/actor -collection:xitdb=./deps/xitdb/xitdb -collection:heimdall=./deps/heimdall/heimdall -collection:skadi=./deps/heimdall/deps/skadi/skadi -collection:verdandi=./deps/verdandi/verdandi
     steps:
       - name: Determine target tag
         id: meta
@@ -68,16 +69,16 @@ jobs:
       - name: Verify target tag builds and passes tests
         working-directory: src
         run: |
-          odin check bifrost -no-entry-point -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+          odin check bifrost ${{ env.ODIN_COLLECTIONS }} -no-entry-point -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
           odin check bifrost/codegen -no-entry-point -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
           odin check tools/bifrost_gen -vet -strict-style
-          odin doc bifrost -custom-attribute:telemetry_schema > /dev/null
+          odin doc bifrost ${{ env.ODIN_COLLECTIONS }} -custom-attribute:telemetry_schema > /dev/null
           odin run tools/bifrost_gen -- --atdd tests
           git diff --ignore-space-at-eol --exit-code tests/dsl_atdd_gen.odin
           odin run tools/bifrost_gen -- --lint-temp bifrost examples/heimdall_inspector examples/log_monitor
-          odin test bifrost -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+          odin test bifrost ${{ env.ODIN_COLLECTIONS }} -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
           odin test bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
-          odin test tests -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
+          odin test tests ${{ env.ODIN_COLLECTIONS }} -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
 
       - name: Package source archives and bifrost_gen binary
         run: |

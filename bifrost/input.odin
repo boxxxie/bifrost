@@ -624,6 +624,12 @@ Input_State :: struct {
 	action_userdata:       rawptr,
 	last_disabled_reason:  string,
 
+	// Track 22: Fixed-capacity mode badge projection (zero heap allocations)
+	mode_badge_buf:        [64]u8,
+	mode_badge_len:        int,
+	mode_badge_fg:         Color,
+	mode_badge_bg:         Color,
+
 	// Internal zero-allocation clipboard buffer & OSC 52 request flag
 	clipboard_buf:         [MAX_TEXT_BYTES]byte,
 	clipboard_len:         int,

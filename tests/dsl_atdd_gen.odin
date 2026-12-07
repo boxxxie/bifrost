@@ -241,6 +241,12 @@ Suite_Ctx_VTable :: struct {
 	then_table_sort_is: proc(s: ^Suite_Ctx, actual_col: int, actual_dir: bifrost.Table_Sort_Direction, expected_col: int, expected_dir: bifrost.Table_Sort_Direction, loc := #caller_location),
 	then_ansi_contains_osc8_link: proc(s: ^Suite_Ctx, url: string, label: string, loc := #caller_location),
 	then_column_width_is: proc(s: ^Suite_Ctx, actual: i32, expected: i32, loc := #caller_location),
+	given_default_mode_router: proc(s: ^Suite_Ctx, filter_widget_id: Maybe(string) = nil),
+	upon_dispatching_ui_mode: proc(s: ^Suite_Ctx, ev: bifrost.UI_Mode_Event),
+	then_verdandi_ok: proc(s: ^Suite_Ctx, ok: bool, msg := "Expected verdandi operation to succeed", loc := #caller_location),
+	then_vt_text_style_has: proc(s: ^Suite_Ctx, needle: string, flag: bifrost.Style_Flag, expected := true, loc := #caller_location),
+	then_ui_mode_is: proc(s: ^Suite_Ctx, expected: bifrost.UI_Mode_State, loc := #caller_location),
+	then_ui_screen_omits_text: proc(s: ^Suite_Ctx, needle: string, loc := #caller_location),
 }
 
 @(private)
@@ -412,6 +418,12 @@ _suite_ctx_vtable := Suite_Ctx_VTable{
 	then_table_sort_is = then_table_sort_is,
 	then_ansi_contains_osc8_link = then_ansi_contains_osc8_link,
 	then_column_width_is = then_column_width_is,
+	given_default_mode_router = given_default_mode_router,
+	upon_dispatching_ui_mode = upon_dispatching_ui_mode,
+	then_verdandi_ok = then_verdandi_ok,
+	then_vt_text_style_has = then_vt_text_style_has,
+	then_ui_mode_is = then_ui_mode_is,
+	then_ui_screen_omits_text = then_ui_screen_omits_text,
 }
 
 Given_DSL :: struct {
@@ -431,6 +443,7 @@ Given_DSL :: struct {
 	text_area_text: proc(id: string, text: string),
 	active_tab: proc(id: string, tab_idx: int, restore_body_focus: bool = true),
 	heimdall_recorder: proc(sub_dir: string, bind_explicit: bool = true, set_default: bool = false, loc := #caller_location),
+	default_mode_router: proc(filter_widget_id: Maybe(string) = nil),
 }
 
 @(rodata)
@@ -451,6 +464,7 @@ given := Given_DSL{
 	text_area_text = given_text_area_text_ambient,
 	active_tab = given_active_tab_ambient,
 	heimdall_recorder = given_heimdall_recorder_ambient,
+	default_mode_router = given_default_mode_router_ambient,
 }
 
 Upon_DSL :: struct {
@@ -492,6 +506,7 @@ Upon_DSL :: struct {
 	clicking_tab: proc(id: string, tab_idx: int, loc := #caller_location),
 	flushing_and_loading_heimdall_segments: proc(loc := #caller_location),
 	filtering_heimdall_store: proc(kind_filter: bifrost.Heimdall_Filter_Kind, scope_filter: string = "", query: string = "", loc := #caller_location),
+	dispatching_ui_mode: proc(ev: bifrost.UI_Mode_Event),
 }
 
 @(rodata)
@@ -534,6 +549,7 @@ upon := Upon_DSL{
 	clicking_tab = upon_clicking_tab_ambient,
 	flushing_and_loading_heimdall_segments = upon_flushing_and_loading_heimdall_segments_ambient,
 	filtering_heimdall_store = upon_filtering_heimdall_store_ambient,
+	dispatching_ui_mode = upon_dispatching_ui_mode_ambient,
 }
 
 Then_DSL :: struct {
@@ -649,6 +665,10 @@ Then_DSL :: struct {
 	table_sort_is: proc(actual_col: int, actual_dir: bifrost.Table_Sort_Direction, expected_col: int, expected_dir: bifrost.Table_Sort_Direction, loc := #caller_location),
 	ansi_contains_osc8_link: proc(url: string, label: string, loc := #caller_location),
 	column_width_is: proc(actual: i32, expected: i32, loc := #caller_location),
+	verdandi_ok: proc(ok: bool, msg := "Expected verdandi operation to succeed", loc := #caller_location),
+	vt_text_style_has: proc(needle: string, flag: bifrost.Style_Flag, expected := true, loc := #caller_location),
+	ui_mode_is: proc(expected: bifrost.UI_Mode_State, loc := #caller_location),
+	ui_screen_omits_text: proc(needle: string, loc := #caller_location),
 }
 
 @(rodata)
@@ -765,6 +785,10 @@ then := Then_DSL{
 	table_sort_is = then_table_sort_is_ambient,
 	ansi_contains_osc8_link = then_ansi_contains_osc8_link_ambient,
 	column_width_is = then_column_width_is_ambient,
+	verdandi_ok = then_verdandi_ok_ambient,
+	vt_text_style_has = then_vt_text_style_has_ambient,
+	ui_mode_is = then_ui_mode_is_ambient,
+	ui_screen_omits_text = then_ui_screen_omits_text_ambient,
 }
 
 // =============================================================================
@@ -1451,5 +1475,29 @@ then_ansi_contains_osc8_link_ambient :: #force_inline proc(url: string, label: s
 
 then_column_width_is_ambient :: #force_inline proc(actual: i32, expected: i32, loc := #caller_location) {
 	then_column_width_is(current_scenario(loc), actual, expected, loc)
+}
+
+given_default_mode_router_ambient :: #force_inline proc(filter_widget_id: Maybe(string) = nil) {
+	given_default_mode_router(current_scenario(), filter_widget_id)
+}
+
+upon_dispatching_ui_mode_ambient :: #force_inline proc(ev: bifrost.UI_Mode_Event) {
+	upon_dispatching_ui_mode(current_scenario(), ev)
+}
+
+then_verdandi_ok_ambient :: #force_inline proc(ok: bool, msg := "Expected verdandi operation to succeed", loc := #caller_location) {
+	then_verdandi_ok(current_scenario(loc), ok, msg, loc)
+}
+
+then_vt_text_style_has_ambient :: #force_inline proc(needle: string, flag: bifrost.Style_Flag, expected := true, loc := #caller_location) {
+	then_vt_text_style_has(current_scenario(loc), needle, flag, expected, loc)
+}
+
+then_ui_mode_is_ambient :: #force_inline proc(expected: bifrost.UI_Mode_State, loc := #caller_location) {
+	then_ui_mode_is(current_scenario(loc), expected, loc)
+}
+
+then_ui_screen_omits_text_ambient :: #force_inline proc(needle: string, loc := #caller_location) {
+	then_ui_screen_omits_text(current_scenario(loc), needle, loc)
 }
 

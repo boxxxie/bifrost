@@ -19,6 +19,7 @@ COLLECTIONS=(
   -collection:xitdb=./deps/xitdb/xitdb
   -collection:heimdall=./deps/heimdall/heimdall
   -collection:skadi=./deps/heimdall/deps/skadi/skadi
+  -collection:verdandi=./deps/verdandi/verdandi
 )
 
 # Check a consumer package or Bifrost itself with strict style & vet gates
@@ -37,7 +38,7 @@ odin run tools/bifrost_gen -- --atdd tests
 odin run tools/bifrost_gen -- --lint-temp <target_pkg_dir>
 ```
 
-4. **OLS Collections (`ols.json`)**: Map `bifrost` (`./bifrost`), `actor` (`./deps/sleipnir/actor`), `xitdb` (`./deps/xitdb/xitdb`), `heimdall` (`./deps/heimdall/heimdall`), and `skadi` (`./deps/heimdall/deps/skadi/skadi`) in [OLS configuration](https://raw.githubusercontent.com/DanielGavin/ols/master/misc/ols.schema.json) so editor diagnostics match CLI builds.
+4. **OLS Collections (`ols.json`)**: Map `bifrost` (`./bifrost`), `actor` (`./deps/sleipnir/actor`), `xitdb` (`./deps/xitdb/xitdb`), `heimdall` (`./deps/heimdall/heimdall`), `skadi` (`./deps/heimdall/deps/skadi/skadi`), and `verdandi` (`./deps/verdandi/verdandi`) in [OLS configuration](https://raw.githubusercontent.com/DanielGavin/ols/master/misc/ols.schema.json) so editor diagnostics match CLI builds.
 
 ## 2. Execution Modes & Mandatory 6-Step Frame Pipeline
 
@@ -262,6 +263,7 @@ For subsystems and newer Track 15–21 widgets that do not yet have a standalone
 | **Modal Dialogs, Toasts & Tooltips (`ui_confirm_dialog`, `ui_alert`, `ui_prompt`, `ui_toast_stack`, `ui_tooltip`)** | `conductor/archive/dialogs_toasts_tooltips_20261108/spec.md` | `tests/spec_dialogs.odin` |
 | **Auto-Scrolling Log Stream & OSC 8 Links (`ui_log_viewer`, `ui_link`)** | `conductor/archive/log_stream_and_table_controls_20261108/spec.md` | `tests/spec_log_stream.odin` |
 | **256-Col `ui_table`, Frozen Columns & SIMD `CSV_Grid_Table`** | `conductor/archive/table_ui_enhancements_20261109/spec.md`, `conductor/archive/table_ui_enhancements_20261109/ui_tables_code_example.md` | `bifrost/csv_grid_test.odin` |
+| **Generic `verdandi` HFSM Bridge & `Default_UI_Mode_Router`** | `conductor/tracks/verdandi_mode_bridge_20261207/spec.md`, `docs/NAVIGATION_AND_DSL_GUIDE.md` | `tests/spec_verdandi_mode_bridge.odin`, `bifrost/verdandi_bridge_test.odin`, `bifrost/mode_router_test.odin` |
 
 ### Step 4: Study & Run Reference Applications (`examples/`)
 

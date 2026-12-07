@@ -146,6 +146,7 @@ COLLECTIONS=(
   -collection:xitdb=./deps/xitdb/xitdb
   -collection:heimdall=./deps/heimdall/heimdall
   -collection:skadi=./deps/heimdall/deps/skadi/skadi
+  -collection:verdandi=./deps/verdandi/verdandi
 )
 
 # Unit & verification suites (layout, renderer, focus scopes, 2D spatial nav, keymaps, widgets, actors, heimdall)

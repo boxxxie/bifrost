@@ -1880,3 +1880,94 @@ then_column_width_is :: proc(
 
 
 
+
+// =============================================================================
+// Layer 2: Domain-Specific Language (`verdandi` HFSM Mode Bridge & Router)
+// =============================================================================
+
+given_default_mode_router :: proc(s: ^Suite_Ctx, filter_widget_id: Maybe(string) = nil) {
+	testing.expect(s.t, s.ui_actor != nil, "Expected active actor_scenario before given.default_mode_router")
+	if s.ui_actor == nil {
+		return
+	}
+	if s.actor_active {
+		actor.scheduler_wait_idle(&s.sched)
+	}
+	ok := bifrost.ui_coordinator_enable_default_mode_router(&s.ui_actor.state, filter_widget_id)
+	testing.expect(s.t, ok, "Expected ui_coordinator_enable_default_mode_router to succeed")
+}
+
+upon_dispatching_ui_mode :: proc(s: ^Suite_Ctx, ev: bifrost.UI_Mode_Event) {
+	upon_sending_ui_msg(s, bifrost.UI_Msg(bifrost.UI_Msg_Mode_Event{event = ev}))
+}
+
+then_verdandi_ok :: proc(s: ^Suite_Ctx, ok: bool, msg := "Expected verdandi operation to succeed", loc := #caller_location) {
+	testing.expect(s.t, ok, msg, loc = loc)
+}
+
+then_vt_text_style_has :: proc(
+	s: ^Suite_Ctx,
+	needle: string,
+	flag: bifrost.Style_Flag,
+	expected := true,
+	loc := #caller_location,
+) {
+	found_text := false
+	has_flag   := false
+	w := int(s.vt_w)
+	h := int(s.vt_h)
+	for r := 0; r < h && !found_text; r += 1 {
+		b := strings.builder_make(0, w, context.temp_allocator)
+		cols := make([dynamic]int, 0, w, context.temp_allocator)
+		for x := 0; x < w; x += 1 {
+			ch := s.vt_cells[r * w + x].ch
+			if ch != 0 {
+				strings.write_rune(&b, ch)
+				append(&cols, x)
+			}
+		}
+		line := strings.to_string(b)
+		if byte_idx := strings.index(line, needle); byte_idx >= 0 {
+			found_text = true
+			// Count rune offset to map byte_idx -> VT cell column
+			rune_off := 0
+			for bi := 0; bi < byte_idx; {
+				bi += 1
+				for bi < byte_idx && (line[bi] & 0xC0) == 0x80 {
+					bi += 1
+				}
+				rune_off += 1
+			}
+			if rune_off < len(cols) {
+				cell_x := cols[rune_off]
+				has_flag = flag in s.vt_cells[r * w + cell_x].style
+			}
+		}
+	}
+	testing.expectf(s.t, found_text, "Expected VT screen to contain %q for style check", needle, loc = loc)
+	if found_text {
+		testing.expect_value(s.t, has_flag, expected, loc = loc)
+	}
+}
+
+then_ui_mode_is :: proc(s: ^Suite_Ctx, expected: bifrost.UI_Mode_State, loc := #caller_location) {
+	testing.expect_value(s.t, bifrost.default_mode_router_active(s.ui_actor.state.mode_router), expected, loc = loc)
+}
+
+then_ui_screen_omits_text :: proc(s: ^Suite_Ctx, needle: string, loc := #caller_location) {
+	found := false
+	for r := 0; r < s.ui_actor.state.rows; r += 1 {
+		line := driver_actor_row_text(s, r)
+		if strings.contains(line, needle) {
+			found = true
+			break
+		}
+	}
+	testing.expectf(
+		s.t,
+		!found,
+		"Expected UI coordinator screen to omit %q, but it was rendered",
+		needle,
+		loc = loc,
+	)
+}

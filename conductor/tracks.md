@@ -5,7 +5,7 @@ This file tracks all major tracks for the `bifrost` project. Each track has its 
 
 ## Active Tracks
 
-- [ ] **Track 22: Generic `verdandi` HFSM Mode Bridge & Optional UI Mode Router (`bifrost/verdandi_bridge.odin`, `bifrost/mode_router.odin`, `bifrost/ui_coordinator.odin`, `bifrost/status_bars.odin`)**
+- [~] **Track 22: Generic `verdandi` HFSM Mode Bridge & Optional UI Mode Router (`bifrost/verdandi_bridge.odin`, `bifrost/mode_router.odin`, `bifrost/ui_coordinator.odin`, `bifrost/status_bars.odin`)**
   *Link: [./tracks/verdandi_mode_bridge_20261207/](./tracks/verdandi_mode_bridge_20261207/)*
 
 ## Archived Tracks
