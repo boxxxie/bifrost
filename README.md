@@ -257,7 +257,7 @@ odin run examples/csv_workbench -custom-attribute:telemetry_schema -- --live-tty
 ## Documentation Hub (`docs/`) & Conductor Tracks
 
 * **Master Track Index:** [`conductor/tracks.md`](conductor/tracks.md)
-* **Core Actor-Driven TUI Blueprint:** [`conductor/tracks/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md`](conductor/tracks/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md)
+* **Core Actor-Driven TUI Blueprint:** [`conductor/archive/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md`](conductor/archive/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md)
 * **Documentation Index & Architecture:** [`docs/README.md`](docs/README.md) / [`docs/INDEX.md`](docs/INDEX.md)
 * **Navigation, Focus Scopes & Key-Chord DSL Guide:** [`docs/NAVIGATION_AND_DSL_GUIDE.md`](docs/NAVIGATION_AND_DSL_GUIDE.md)
 * **Core Widget Suite Overview (Tracks 11–14):** [`docs/WIDGETS_GUIDE.md`](docs/WIDGETS_GUIDE.md)
