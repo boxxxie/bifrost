@@ -2,6 +2,7 @@ package bifrost
 
 import "core:fmt"
 import "core:mem"
+import "core:os"
 import "core:strings"
 import "core:testing"
 import actor "actor:."
@@ -689,4 +690,169 @@ test_actor_bridge_mouse_motion_coalescing_and_single_pass_hover_unit :: proc(t: 
 		testing.expect(t, false, "Expected trailing Mouse_Event(.Press) after coalesced motion burst")
 	}
 	testing.expect_value(t, term.read_len, 0)
+}
+
+@(test)
+test_actor_bridge_xitdb_slice_viewport_all_collections_and_filters_unit :: proc(t: ^testing.T) {
+	track: mem.Tracking_Allocator
+	mem.tracking_allocator_init(&track, context.allocator)
+	defer {
+		for _, entry in track.allocation_map {
+			testing.expect(t, false, fmt.tprintf("Leak: %v bytes at %v", entry.size, entry.location))
+		}
+		mem.tracking_allocator_destroy(&track)
+	}
+	context.allocator = mem.tracking_allocator(&track)
+	defer free_all(context.temp_allocator)
+
+	core := xitdb.core_memory_init(context.allocator)
+	defer _ = xitdb.core_destroy(&core)
+
+	db, db_err := xitdb.database_init(&core)
+	testing.expect_value(t, db_err, nil)
+
+	tx := xitdb.tx_init(&db, -1, false, context.temp_allocator)
+	for i := 0; i < 12; i += 1 {
+		k_sm := fmt.tprintf("k%02d", i)
+		v_sm := fmt.tprintf("item_%02d", i)
+		sm_steps := [2]xitdb.Path_Step{xitdb.hm("sorted"), xitdb.sm(k_sm)}
+		xitdb.tx_put_steps(&tx, sm_steps[:], v_sm)
+	}
+	hm_entries := [4][2]string{
+		{"api:latency", "12ms"},
+		{"api:errors",  "0"},
+		{"db:rows",     "420"},
+		{"ui:fps",      "60"},
+	}
+	for kv in hm_entries {
+		hm_steps := [2]xitdb.Path_Step{xitdb.hm("kv_map"), xitdb.hm(kv[0])}
+		xitdb.tx_put_steps(&tx, hm_steps[:], kv[1])
+	}
+	xitdb.tx_with_cursor(&tx, proc(cursor: ^xitdb.Write_Cursor, _: rawptr) -> xitdb.Error {
+		steps := [1]xitdb.Path_Step{xitdb.hm("linked")}
+		target := xitdb.write_steps_cursor(cursor^, steps[:]) or_return
+		lal := xitdb.write_linked_array_list_init(target) or_return
+		for i := 0; i < 8; i += 1 {
+			val := fmt.tprintf("node_%d", i)
+			xitdb.linked_array_list_append(&lal, val) or_return
+		}
+		return nil
+	})
+	_, c_err := xitdb.tx_commit(&tx)
+	testing.expect_value(t, c_err, nil)
+	free_all(context.temp_allocator)
+
+	// 1. Hash_Map: xitdb_collection_count + default iterator branch with Key_Prefix and Substring
+	hm_count, hm_cnt_err := xitdb_read_collection_count(&db, -1, ".kv_map")
+	testing.expect_value(t, hm_cnt_err, nil)
+	testing.expect_value(t, hm_count, i64(4))
+
+	hm_pf, hm_pf_err := xitdb_slice_viewport(&db, -1, ".kv_map", 0, 10, Xitdb_Filter{
+		kind   = .Key_Prefix,
+		prefix = "api:",
+	}, context.temp_allocator)
+	testing.expect_value(t, hm_pf_err, nil)
+	testing.expect_value(t, len(hm_pf.rows), 2)
+	testing.expect_value(t, hm_pf.total_rows, i64(2))
+
+	hm_sub, hm_sub_err := xitdb_slice_viewport(&db, -1, ".kv_map", 0, 10, Xitdb_Filter{
+		kind   = .Substring,
+		needle = "420",
+	}, context.temp_allocator)
+	testing.expect_value(t, hm_sub_err, nil)
+	testing.expect_value(t, len(hm_sub.rows), 1)
+	testing.expect_value(t, hm_sub.rows[0].key_text, "db:rows")
+	free_all(context.temp_allocator)
+
+	// 2. Linked_Array_List: in-place index seek via cursor_iterator_linked_array_list_from_index_init
+	lal_slice, lal_err := xitdb_slice_viewport(&db, -1, ".linked", 3, 3, {}, context.temp_allocator)
+	testing.expect_value(t, lal_err, nil)
+	testing.expect_value(t, lal_slice.total_rows, i64(8))
+	testing.expect_value(t, len(lal_slice.rows), 3)
+	testing.expect_value(t, lal_slice.rows[0].key_text, "[3]")
+	testing.expect_value(t, lal_slice.rows[0].val_text, "node_3")
+	testing.expect_value(t, lal_slice.rows[2].val_text, "node_5")
+	free_all(context.temp_allocator)
+
+	// 3. Sorted_Map: Key_Range (lower_key..upper_key) and Substring filter branches
+	rng_slice, rng_err := xitdb_slice_viewport(&db, -1, "$sorted", 0, 10, Xitdb_Filter{
+		kind      = .Key_Range,
+		lower_key = "k04",
+		upper_key = "k07",
+	}, context.temp_allocator)
+	testing.expect_value(t, rng_err, nil)
+	testing.expect_value(t, len(rng_slice.rows), 4)
+	testing.expect_value(t, rng_slice.rows[0].key_text, "k04")
+	testing.expect_value(t, rng_slice.rows[3].key_text, "k07")
+
+	sub_slice, sub_err := xitdb_slice_viewport(&db, -1, "$sorted", 0, 10, Xitdb_Filter{
+		kind   = .Substring,
+		needle = "item_11",
+	}, context.temp_allocator)
+	testing.expect_value(t, sub_err, nil)
+	testing.expect_value(t, len(sub_slice.rows), 1)
+	testing.expect_value(t, sub_slice.rows[0].key_text, "k11")
+	free_all(context.temp_allocator)
+}
+
+@(test)
+test_actor_bridge_xitdb_file_locked_readonly_fallback_unit :: proc(t: ^testing.T) {
+	track: mem.Tracking_Allocator
+	mem.tracking_allocator_init(&track, context.allocator)
+	defer {
+		for _, entry in track.allocation_map {
+			testing.expect(t, false, fmt.tprintf("Leak: %v bytes at %v", entry.size, entry.location))
+		}
+		mem.tracking_allocator_destroy(&track)
+	}
+	context.allocator = mem.tracking_allocator(&track)
+	defer free_all(context.temp_allocator)
+
+	tmp_dir := ".tmp/xitdb_lock_test"
+	_ = os.make_directory_all(tmp_dir)
+	db_path := ".tmp/xitdb_lock_test/locked_demo.xit"
+	_ = os.remove(db_path)
+	defer {
+		_ = os.remove(db_path)
+		_ = os.remove_all(tmp_dir)
+	}
+
+	writer_core, w_err := xitdb.core_buffered_file_open(db_path, 64 * 1024, allocator = context.allocator)
+	testing.expect_value(t, w_err, nil)
+	defer xitdb.core_destroy(&writer_core, close_file = true)
+
+	writer_db, db_err := xitdb.database_init(&writer_core)
+	testing.expect_value(t, db_err, nil)
+
+	tx := xitdb.tx_init(&writer_db, -1, false, context.temp_allocator)
+	steps := [2]xitdb.Path_Step{xitdb.hm("cfg"), xitdb.hm("mode")}
+	xitdb.tx_put_steps(&tx, steps[:], "locked_ok")
+	_, c_err := xitdb.tx_commit(&tx)
+	testing.expect_value(t, c_err, nil)
+	_ = xitdb.core_flush(&writer_core)
+	free_all(context.temp_allocator)
+
+	// Second writer open must fail with .File_Locked while writer_core holds the exclusive lock.
+	_, lock_err := xitdb.core_buffered_file_open(db_path, 64 * 1024, allocator = context.allocator)
+	testing.expect_value(t, lock_err, xitdb.Error(xitdb.Xitdb_Error.File_Locked))
+
+	// Read-only fallback (matching examples/xitdb_explorer) opens and reads committed data cleanly.
+	ro_core, ro_err := xitdb.core_buffered_file_open(
+		db_path,
+		64 * 1024,
+		flags = {.Read},
+		allocator = context.allocator,
+		lock = false,
+	)
+	testing.expect_value(t, ro_err, nil)
+	defer xitdb.core_destroy(&ro_core, close_file = true)
+
+	ro_db, ro_db_err := xitdb.database_init(&ro_core)
+	testing.expect_value(t, ro_db_err, nil)
+
+	slice, s_err := xitdb_slice_viewport(&ro_db, -1, ".cfg", 0, 10, {}, context.temp_allocator)
+	testing.expect_value(t, s_err, nil)
+	testing.expect_value(t, len(slice.rows), 1)
+	testing.expect_value(t, slice.rows[0].key_text, "mode")
+	testing.expect_value(t, slice.rows[0].val_text, "locked_ok")
 }

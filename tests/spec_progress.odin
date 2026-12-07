@@ -201,3 +201,45 @@ spec_spinner_animation_cycling_presets :: proc(t: ^testing.T) {
 	})
 	then.vt_contains_text("⠋ Sync", true)
 }
+
+@(test)
+@(scenario)
+spec_spinner_custom_frames_and_stack_local_config_slices :: proc(t: ^testing.T) {
+	_ = scenario(t, w = 36, h = 6)
+
+	// 1. Stack-local custom_frames and thresholds slices (non-empty and empty) must render cleanly
+	//    without triggering Odin dev-2026-12 stack-escape warnings or dangling slice pointers.
+	upon.rendering_frame(proc(ctx: ^bifrost.Layout_Context, scr: ^bifrost.Screen) {
+		if bifrost.container(ctx, "root", {dir = .Column, width = bifrost.grow(1), height = bifrost.grow(1)}) {
+			frames := [3]string{"[*]", "[o]", "[.]"}
+			bifrost.ui_spinner(ctx, scr, "sp_custom", bifrost.Spinner_Config{
+				custom_frames = frames[:],
+				tick          = 4, // wraps 4 % 3 == 1 -> "[o]"
+				label         = "Indexing",
+			})
+
+			empty_frames := [1]string{"!"}
+			bifrost.ui_spinner(ctx, scr, "sp_empty_custom", bifrost.Spinner_Config{
+				kind          = .Line,
+				custom_frames = empty_frames[:0],
+				tick          = 2, // falls back to .Line[2] == "|"
+				label         = "Fallback",
+			})
+
+			ths := [2]bifrost.Gauge_Threshold{
+				{above = 0.0, fg = bifrost.rgb(80, 200, 120)},
+				{above = 0.8, fg = bifrost.rgb(240, 90, 90)},
+			}
+			bifrost.ui_gauge(ctx, scr, "gauge_local_th", bifrost.Gauge_Config{
+				ratio      = 0.90,
+				thresholds = ths[:],
+				width      = bifrost.fixed(10),
+				height     = bifrost.fixed(1),
+			})
+		}
+	})
+
+	then.vt_row_contains_text(0, "[o] Indexing", true)
+	then.vt_row_contains_text(1, "| Fallback", true)
+	then.cell_colors_at_are(0, 2, bifrost.rgb(240, 90, 90), bifrost.Color{})
+}
