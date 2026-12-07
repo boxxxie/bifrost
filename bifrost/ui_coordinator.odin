@@ -6,8 +6,8 @@ import "core:strings"
 import "core:sync"
 import "core:time"
 import "core:unicode/utf8"
-import actor "../deps/heimdall/deps/sleipnir/actor"
-import heimdall "../deps/heimdall/heimdall"
+import actor "actor:."
+import heimdall "heimdall:."
 
 
 // =============================================================================

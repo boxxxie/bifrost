@@ -1,7 +1,7 @@
 package bifrost
 
 import "core:mem"
-import heimdall "../deps/heimdall/heimdall"
+import heimdall "heimdall:."
 
 // =============================================================================
 // Input Events, Phases & Zero-Allocation Input State

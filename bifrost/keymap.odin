@@ -1317,7 +1317,7 @@ build_spec_from_field :: proc(
 
 	base_ti := reflect.type_info_base(field.type)
 	#partial switch v in base_ti.variant {
-	case reflect.Type_Info_Enum:
+	case ^reflect.Type_Info_Enum:
 		field_ptr := rawptr(uintptr(struct_ptr) + field.offset)
 		field_any := any{data = field_ptr, id = field.type.id}
 		val, val_ok := reflect.as_i64(field_any)

@@ -3,7 +3,7 @@ package bifrost_tests
 
 import "core:testing"
 import "../bifrost"
-import heimdall "../deps/heimdall/heimdall"
+import heimdall "heimdall:."
 
 // =============================================================================
 // Ambient Scenario Context & `@(deferred_out)` Scoped RAII Harness

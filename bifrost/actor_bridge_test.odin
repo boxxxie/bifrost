@@ -4,8 +4,8 @@ import "core:fmt"
 import "core:mem"
 import "core:strings"
 import "core:testing"
-import actor "../deps/heimdall/deps/sleipnir/actor"
-import xitdb "../deps/xitdb/xitdb"
+import actor "actor:."
+import xitdb "xitdb:."
 
 @(test)
 test_actor_bridge_mailbox_burst_coalescing_unit :: proc(t: ^testing.T) {

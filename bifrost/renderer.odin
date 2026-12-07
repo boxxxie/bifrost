@@ -2,7 +2,7 @@ package bifrost
 
 import "core:mem"
 import "core:strings"
-import "../deps/heimdall/heimdall"
+import heimdall "heimdall:."
 
 // =============================================================================
 // Color, Style & Cell Primitives
