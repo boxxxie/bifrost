@@ -479,6 +479,13 @@ spec_three_phase_event_dispatch_and_capture_short_circuit :: proc(t: ^testing.T)
 Run the generator and execute the ATDD suite with:
 
 ```bash
+COLLECTIONS=(
+  -collection:bifrost=./bifrost
+  -collection:actor=./deps/sleipnir/actor
+  -collection:xitdb=./deps/xitdb/xitdb
+  -collection:heimdall=./deps/heimdall/heimdall
+  -collection:skadi=./deps/heimdall/deps/skadi/skadi
+)
 odin run tools/bifrost_gen -- --atdd tests
 odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema
 ```

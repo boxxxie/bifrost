@@ -1,6 +1,6 @@
 # Bifrost Usage Rules (`package bifrost`)
 
-Operational guide for developers and AI coding agents building Terminal User Interfaces (TUIs) with **Bifrost**, an immediate-mode, actor-driven TUI framework for [Odin](https://odin-lang.org/) (`dev-2026-12`+). Bifrost unifies a 6-pass Clay-style topological Flexbox layout engine, Harel statechart focus scopes (`H` / `H*`), 2D spatial cone navigation, multi-style modal keymaps (**Vim**, **Helix**, **Emacs**), double-buffered DEC Mode 2026 cell rendering, and first-class bridges to [Sleipnir (package actor)](https://www.google.com/search?q=https://github.com/boxxxie/sleipnir), [`xitdb` (`package xitdb`)](https://github.com/boxxxie/odin-xitdb), and [Heimdall (package heimdall)](https://www.google.com/search?q=https://github.com/boxxxie/heimdall).
+Operational guide for developers and AI coding agents building Terminal User Interfaces (TUIs) with **Bifrost**, an immediate-mode, actor-driven TUI framework for [Odin](https://odin-lang.org/) (`dev-2026-12`+). Bifrost unifies a 6-pass Clay-style topological Flexbox layout engine, Harel statechart focus scopes (`H` / `H*`), 2D spatial cone navigation, multi-style modal keymaps (**Vim**, **Helix**, **Emacs**), double-buffered DEC Mode 2026 cell rendering, and first-class bridges to [Sleipnir (package actor)](https://github.com/boxxxie/sleipnir), [`xitdb` (`package xitdb`)](https://github.com/boxxxie/odin-xitdb), and [Heimdall (package heimdall)](https://www.google.com/search?q=https://github.com/boxxxie/heimdall).
 
 ## 1. Setup, Submodules & Compiler Flags
 

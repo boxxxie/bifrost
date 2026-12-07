@@ -1850,11 +1850,14 @@ run_explorer :: proc(live_tty: bool, seed_only: bool, custom_db_path: string) ->
 	if len(resolved_db_path) > 0 {
 		fc, f_err := xitdb.core_buffered_file_open(resolved_db_path, 2 * 1024 * 1024)
 		if f_err == .File_Locked && !seed_only {
-			fc, f_err = xitdb.core_buffered_file_open(resolved_db_path, 2 * 1024 * 1024, flags = {.Read}, lock = false)
+			fc, f_err = xitdb.core_file_open(resolved_db_path, flags = {.Read}, lock = false)
 		}
 		if f_err == nil {
 			core = fc
 			using_file = true
+		} else if seed_only {
+			fmt.eprintf("Failed to open xitdb file %s for seeding: %v\n", resolved_db_path, f_err)
+			return false
 		}
 	}
 	if !using_file {

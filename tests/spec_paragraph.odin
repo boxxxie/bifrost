@@ -219,4 +219,6 @@ spec_paragraph_stack_local_and_empty_spans :: proc(t: ^testing.T) {
 	then.cell_style_has(0, 0, .Bold, true)
 	then.cell_colors_at_are(0, 0, bifrost.rgb(100, 220, 140), bifrost.Color{})
 	then.vt_row_contains_text(1, "Fallback text", true)
+	then.node_rect_is("para_empty_both", bifrost.Rect{x = 0, y = 2, w = 36, h = 1})
+	then.cell_at_is(0, 2, ' ', 1)
 }

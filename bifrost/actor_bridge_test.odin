@@ -754,24 +754,29 @@ test_actor_bridge_xitdb_slice_viewport_all_collections_and_filters_unit :: proc(
 	testing.expect_value(t, hm_pf_err, nil)
 	testing.expect_value(t, len(hm_pf.rows), 2)
 	testing.expect_value(t, hm_pf.total_rows, i64(2))
+	for row in hm_pf.rows {
+		testing.expect(t, strings.has_prefix(row.key_text, "api:"))
+	}
 
 	hm_sub, hm_sub_err := xitdb_slice_viewport(&db, -1, ".kv_map", 0, 10, Xitdb_Filter{
 		kind   = .Substring,
 		needle = "420",
 	}, context.temp_allocator)
 	testing.expect_value(t, hm_sub_err, nil)
-	testing.expect_value(t, len(hm_sub.rows), 1)
-	testing.expect_value(t, hm_sub.rows[0].key_text, "db:rows")
+	if testing.expect_value(t, len(hm_sub.rows), 1) {
+		testing.expect_value(t, hm_sub.rows[0].key_text, "db:rows")
+	}
 	free_all(context.temp_allocator)
 
 	// 2. Linked_Array_List: in-place index seek via cursor_iterator_linked_array_list_from_index_init
 	lal_slice, lal_err := xitdb_slice_viewport(&db, -1, ".linked", 3, 3, {}, context.temp_allocator)
 	testing.expect_value(t, lal_err, nil)
 	testing.expect_value(t, lal_slice.total_rows, i64(8))
-	testing.expect_value(t, len(lal_slice.rows), 3)
-	testing.expect_value(t, lal_slice.rows[0].key_text, "[3]")
-	testing.expect_value(t, lal_slice.rows[0].val_text, "node_3")
-	testing.expect_value(t, lal_slice.rows[2].val_text, "node_5")
+	if testing.expect_value(t, len(lal_slice.rows), 3) {
+		testing.expect_value(t, lal_slice.rows[0].key_text, "[3]")
+		testing.expect_value(t, lal_slice.rows[0].val_text, "node_3")
+		testing.expect_value(t, lal_slice.rows[2].val_text, "node_5")
+	}
 	free_all(context.temp_allocator)
 
 	// 3. Sorted_Map: Key_Range (lower_key..upper_key) and Substring filter branches
@@ -781,17 +786,19 @@ test_actor_bridge_xitdb_slice_viewport_all_collections_and_filters_unit :: proc(
 		upper_key = "k07",
 	}, context.temp_allocator)
 	testing.expect_value(t, rng_err, nil)
-	testing.expect_value(t, len(rng_slice.rows), 4)
-	testing.expect_value(t, rng_slice.rows[0].key_text, "k04")
-	testing.expect_value(t, rng_slice.rows[3].key_text, "k07")
+	if testing.expect_value(t, len(rng_slice.rows), 4) {
+		testing.expect_value(t, rng_slice.rows[0].key_text, "k04")
+		testing.expect_value(t, rng_slice.rows[3].key_text, "k07")
+	}
 
 	sub_slice, sub_err := xitdb_slice_viewport(&db, -1, "$sorted", 0, 10, Xitdb_Filter{
 		kind   = .Substring,
 		needle = "item_11",
 	}, context.temp_allocator)
 	testing.expect_value(t, sub_err, nil)
-	testing.expect_value(t, len(sub_slice.rows), 1)
-	testing.expect_value(t, sub_slice.rows[0].key_text, "k11")
+	if testing.expect_value(t, len(sub_slice.rows), 1) {
+		testing.expect_value(t, sub_slice.rows[0].key_text, "k11")
+	}
 	free_all(context.temp_allocator)
 }
 
@@ -833,17 +840,14 @@ test_actor_bridge_xitdb_file_locked_readonly_fallback_unit :: proc(t: ^testing.T
 	free_all(context.temp_allocator)
 
 	// Second writer open must fail with .File_Locked while writer_core holds the exclusive lock.
-	_, lock_err := xitdb.core_buffered_file_open(db_path, 64 * 1024, allocator = context.allocator)
+	dup_core, lock_err := xitdb.core_buffered_file_open(db_path, 64 * 1024, allocator = context.allocator)
+	if lock_err == nil {
+		_ = xitdb.core_destroy(&dup_core, close_file = true)
+	}
 	testing.expect_value(t, lock_err, xitdb.Error(xitdb.Xitdb_Error.File_Locked))
 
 	// Read-only fallback (matching examples/xitdb_explorer) opens and reads committed data cleanly.
-	ro_core, ro_err := xitdb.core_buffered_file_open(
-		db_path,
-		64 * 1024,
-		flags = {.Read},
-		allocator = context.allocator,
-		lock = false,
-	)
+	ro_core, ro_err := xitdb.core_file_open(db_path, flags = {.Read}, lock = false)
 	testing.expect_value(t, ro_err, nil)
 	defer xitdb.core_destroy(&ro_core, close_file = true)
 
@@ -852,7 +856,8 @@ test_actor_bridge_xitdb_file_locked_readonly_fallback_unit :: proc(t: ^testing.T
 
 	slice, s_err := xitdb_slice_viewport(&ro_db, -1, ".cfg", 0, 10, {}, context.temp_allocator)
 	testing.expect_value(t, s_err, nil)
-	testing.expect_value(t, len(slice.rows), 1)
-	testing.expect_value(t, slice.rows[0].key_text, "mode")
-	testing.expect_value(t, slice.rows[0].val_text, "locked_ok")
+	if testing.expect_value(t, len(slice.rows), 1) {
+		testing.expect_value(t, slice.rows[0].key_text, "mode")
+		testing.expect_value(t, slice.rows[0].val_text, "locked_ok")
+	}
 }

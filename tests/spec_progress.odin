@@ -236,10 +236,18 @@ spec_spinner_custom_frames_and_stack_local_config_slices :: proc(t: ^testing.T) 
 				width      = bifrost.fixed(10),
 				height     = bifrost.fixed(1),
 			})
+
+			bifrost.ui_gauge(ctx, scr, "gauge_empty_th", bifrost.Gauge_Config{
+				ratio      = 0.90,
+				thresholds = ths[:0],
+				width      = bifrost.fixed(10),
+				height     = bifrost.fixed(1),
+			})
 		}
 	})
 
 	then.vt_row_contains_text(0, "[o] Indexing", true)
 	then.vt_row_contains_text(1, "| Fallback", true)
 	then.cell_colors_at_are(0, 2, bifrost.rgb(240, 90, 90), bifrost.Color{})
+	then.cell_colors_at_are(0, 3, bifrost.rgb(80, 220, 100), bifrost.Color{})
 }
