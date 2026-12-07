@@ -12,13 +12,16 @@ Operational guide for developers and AI coding agents building Terminal User Int
 3. **Standard Check, Test & Codegen Commands**:
 
 ```bash
+# Shared Odin collection flags (matching ols.json)
+COLLECTIONS="-collection:actor=./deps/heimdall/deps/sleipnir/actor -collection:xitdb=./deps/xitdb/xitdb -collection:heimdall=./deps/heimdall/heimdall -collection:skadi=./deps/heimdall/deps/skadi/skadi"
+
 # Check a consumer package or Bifrost itself with strict style & vet gates
-odin check bifrost -custom-attribute:telemetry_schema -vet -strict-style -disallow-do -warnings-as-errors
+odin check bifrost $COLLECTIONS -no-entry-point -custom-attribute:telemetry_schema -vet -strict-style -disallow-do -warnings-as-errors
 
 # Run unit tests (Odin's tracking allocator is active automatically)
-odin test bifrost -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+odin test bifrost $COLLECTIONS -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
 odin test bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
-odin test tests -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
+odin test tests $COLLECTIONS -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
 
 # Generate AST keymap dispatchers (`ui_actions_gen.odin`) or ATDD glue (`dsl_atdd_gen.odin`)
 odin run tools/bifrost_gen -- <target_pkg_dir>

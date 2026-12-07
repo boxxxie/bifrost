@@ -5,9 +5,9 @@ import "core:mem"
 import "core:os"
 import "core:strings"
 import "core:testing"
-import actor "../deps/heimdall/deps/sleipnir/actor"
-import heimdall "../deps/heimdall/heimdall"
-import xitdb "../deps/xitdb/xitdb"
+import actor "actor:."
+import heimdall "heimdall:."
+import xitdb "xitdb:."
 
 @(private)
 ensure_test_dir :: proc(dir: string) -> bool {

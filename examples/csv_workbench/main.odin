@@ -6,8 +6,8 @@ import "core:os"
 import "core:strings"
 import "core:time"
 import "../../bifrost"
-import actor "../../deps/heimdall/deps/sleipnir/actor"
-import xitdb "../../deps/xitdb/xitdb"
+import actor "actor:."
+import xitdb "xitdb:."
 
 // =============================================================================
 // Flagship 1,000,000-Row SIMD CSV Grid Workbench (`examples/csv_workbench`)

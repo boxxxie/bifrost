@@ -8,7 +8,7 @@ import "core:strconv"
 import "core:strings"
 import "core:time"
 import "../../bifrost"
-import heimdall "../../deps/heimdall/heimdall"
+import heimdall "heimdall:."
 
 // =============================================================================
 // Bifrost Widget Showcase (Tracks 11-14 Unified Interactive Demo)

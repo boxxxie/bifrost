@@ -3,7 +3,7 @@ package bifrost
 import "core:hash"
 import "core:mem"
 import vmem "core:mem/virtual"
-import "../deps/heimdall/heimdall"
+import heimdall "heimdall:."
 
 // =============================================================================
 // Core Layout Types & Sizing Primitives

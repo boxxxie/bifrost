@@ -6,9 +6,9 @@ import "core:os"
 import "core:strings"
 import "core:time"
 import "../../bifrost"
-import actor "../../deps/heimdall/deps/sleipnir/actor"
-import heimdall "../../deps/heimdall/heimdall"
-import xitdb "../../deps/xitdb/xitdb"
+import actor "actor:."
+import heimdall "heimdall:."
+import xitdb "xitdb:."
 
 // =============================================================================
 // Specialized Heimdall Telemetry Studio Actions

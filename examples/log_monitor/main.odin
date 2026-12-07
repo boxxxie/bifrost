@@ -7,9 +7,9 @@ import "core:strings"
 import "core:sync"
 import "core:time"
 import "../../bifrost"
-import heimdall "../../deps/heimdall/heimdall"
-import actor "../../deps/heimdall/deps/sleipnir/actor"
-import xitdb "../../deps/xitdb/xitdb"
+import heimdall "heimdall:."
+import actor "actor:."
+import xitdb "xitdb:."
 
 Service_Info :: struct {
 	name:   string,

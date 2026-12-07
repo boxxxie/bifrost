@@ -4,9 +4,9 @@ import "core:fmt"
 import "core:strings"
 import "core:sync"
 import "core:time"
-import actor "../deps/heimdall/deps/sleipnir/actor"
-import heimdall "../deps/heimdall/heimdall"
-import xitdb "../deps/xitdb/xitdb"
+import actor "actor:."
+import heimdall "heimdall:."
+import xitdb "xitdb:."
 
 // =============================================================================
 // 1. Actor Runtime Alias & Frame-Pacing Constants

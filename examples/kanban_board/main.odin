@@ -6,7 +6,7 @@ import "core:os"
 import "core:strings"
 import "core:time"
 import "../../bifrost"
-import xitdb "../../deps/xitdb/xitdb"
+import xitdb "xitdb:."
 
 Kanban_Column :: enum u8 {
 	Backlog = 0,

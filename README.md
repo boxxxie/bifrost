@@ -139,14 +139,17 @@ main :: proc() {
 ## Running Tests & Codegen
 
 ```bash
+# Shared Odin collection flags (matching ols.json)
+COLLECTIONS="-collection:actor=./deps/heimdall/deps/sleipnir/actor -collection:xitdb=./deps/xitdb/xitdb -collection:heimdall=./deps/heimdall/heimdall -collection:skadi=./deps/heimdall/deps/skadi/skadi"
+
 # Unit & verification suites (layout, renderer, focus scopes, 2D spatial nav, keymaps, widgets, actors, heimdall)
-odin test bifrost -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+odin test bifrost $COLLECTIONS -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
 
 # AST keymap & ATDD code generator tests
 odin test bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
 
 # 4-layer ATDD executable specifications (@(scenario) + in-memory VT verification)
-odin test tests -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
+odin test tests $COLLECTIONS -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
 
 # Standalone AST keymap & ATDD code generator CLI
 odin run tools/bifrost_gen -- <target_dir>

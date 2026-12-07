@@ -6,7 +6,7 @@ import "core:os"
 import "core:strings"
 import "core:time"
 import "../../bifrost"
-import xitdb "../../deps/xitdb/xitdb"
+import xitdb "xitdb:."
 
 // =============================================================================
 // Interactive Keymap, Which-Key & Clipboard Workbench (`examples/keymap_workbench`)

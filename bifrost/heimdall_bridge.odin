@@ -7,8 +7,8 @@ import "core:os"
 import "core:slice"
 import "core:strings"
 import "core:time"
-import oa "../deps/heimdall/deps/skadi/skadi"
-import "../deps/heimdall/heimdall"
+import oa "skadi:."
+import heimdall "heimdall:."
 
 // =============================================================================
 // 1. Canonical Bifrost Telemetry Scope & Metric Constants

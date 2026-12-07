@@ -2,7 +2,7 @@ package bifrost
 
 import "core:fmt"
 import "core:sync"
-import xitdb "../deps/xitdb/xitdb"
+import xitdb "xitdb:."
 
 // =============================================================================
 // 7. Optional `xitdb` Workspace Snapshot Persistence (Splitters, H/H*, Focus)

@@ -8,9 +8,9 @@ import "core:strings"
 import "core:testing"
 import "core:unicode/utf8"
 import "../bifrost"
-import actor "../deps/heimdall/deps/sleipnir/actor"
-import heimdall "../deps/heimdall/heimdall"
-import xitdb "../deps/xitdb/xitdb"
+import actor "actor:."
+import heimdall "heimdall:."
+import xitdb "xitdb:."
 
 // =============================================================================
 // Layer 3: Protocol Driver (Headless Frame Harness & Structural Invariants)
