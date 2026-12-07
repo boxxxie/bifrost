@@ -180,6 +180,7 @@ COLLECTIONS=(
   -collection:xitdb=./deps/xitdb/xitdb
   -collection:heimdall=./deps/heimdall/heimdall
   -collection:skadi=./deps/heimdall/deps/skadi/skadi
+  -collection:verdandi=./deps/verdandi/verdandi
 )
 odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
 odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty

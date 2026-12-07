@@ -40,3 +40,6 @@
 [submodule "deps/heimdall"]
 	path = deps/heimdall
 	url = https://github.com/boxxxie/heimdall.git
+[submodule "deps/verdandi"]
+	path = deps/verdandi
+	url = https://github.com/boxxxie/verdandi.git

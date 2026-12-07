@@ -201,6 +201,7 @@ test_codegen_generate_directory_compiles_cleanly_with_odin_check :: proc(t: ^tes
 			strings.concatenate({"-collection:xitdb=", repo_root, "/deps/xitdb/xitdb"}, context.temp_allocator),
 			strings.concatenate({"-collection:heimdall=", repo_root, "/deps/heimdall/heimdall"}, context.temp_allocator),
 			strings.concatenate({"-collection:skadi=", repo_root, "/deps/heimdall/deps/skadi/skadi"}, context.temp_allocator),
+			strings.concatenate({"-collection:verdandi=", repo_root, "/deps/verdandi/verdandi"}, context.temp_allocator),
 			"-no-entry-point",
 			"-custom-attribute:ui_actions,ui_action,ui_scope",
 			"-ignore-unknown-attributes",

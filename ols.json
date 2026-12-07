@@ -5,7 +5,8 @@
 		{ "name": "actor", "path": "./deps/sleipnir/actor" },
 		{ "name": "xitdb", "path": "./deps/xitdb/xitdb" },
 		{ "name": "heimdall", "path": "./deps/heimdall/heimdall" },
-		{ "name": "skadi", "path": "./deps/heimdall/deps/skadi/skadi" }
+		{ "name": "skadi", "path": "./deps/heimdall/deps/skadi/skadi" },
+		{ "name": "verdandi", "path": "./deps/verdandi/verdandi" }
 	],
 	"enable_document_symbols": true,
 	"enable_hover": true,

@@ -485,6 +485,7 @@ COLLECTIONS=(
   -collection:xitdb=./deps/xitdb/xitdb
   -collection:heimdall=./deps/heimdall/heimdall
   -collection:skadi=./deps/heimdall/deps/skadi/skadi
+  -collection:verdandi=./deps/verdandi/verdandi
 )
 odin run tools/bifrost_gen -- --atdd tests
 odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema
@@ -495,5 +496,21 @@ odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema
 ## 10. Core Widget Suite Integration (`ui_text_area`, `ui_tree`, `ui_tabs`, `ui_canvas`)
 
 For full documentation on the four Track 11–14 widgets and how they integrate with `.Navigation` / `.Editing` sub-modes, `Focus_Scope` Deep History (H*), and virtualized viewports, see [`docs/WIDGETS_GUIDE.md`](WIDGETS_GUIDE.md).
+
+---
+
+## 11. Generic `verdandi` HFSM Mode Bridge & Optional `Default_UI_Mode_Router`
+
+Bifrost integrates [`package verdandi`](../deps/verdandi) via two zero-allocation layers:
+
+1. **Layer 1 — Generic Bridge (`bifrost/verdandi_bridge.odin`):** Bring any app-specific `verdandi.Machine($State_ID, $Event_ID, $Ctx, $Payload)` and connect it to Bifrost without making `Input_State` generic:
+   - `dispatch_verdandi_triggered_action(&inp, &m, &ctx, bindings)` routes `inp.triggered_action_id` into `verdandi.dispatch` (consuming the trigger on `.Handled` by default).
+   - `sync_verdandi_availability(&inp, &m, &ctx, bindings)` and `sync_verdandi_state_actions(&inp, &m, rules)` project `verdandi.available_events` / `verdandi.is_in_state` onto `Action_Spec.availability` (defaulting unavailable actions to `.Hidden` via `Verdandi_Unavailable_Policy`, without clobbering custom `avail_proc` callbacks). `keymap.odin`, `ui_key_hint_bar`, `ui_which_key_overlay`, and `ui_command_palette` all honor `Action_Spec.availability`.
+   - `sync_verdandi_mode_badge(&inp, &m, show_path = false)` projects the active leaf label (or full root-to-leaf path) into `inp.mode_badge_buf` (`[64]u8`, UTF-8-safe truncation), rendered as `"[<badge>] "` in `ui_key_hint_bar` below active transient badges (`[CHORD]`, `[COUNT]`, `[RESIZE]`, `[EDIT]`).
+   - `save_verdandi_state_to_xitdb` / `load_verdandi_state_from_xitdb` persist and hydrate active mode and composite history by enum name via `verdandi.snapshot_names` / `verdandi.hydrate_by_name`.
+   - In-pane text capture continues to be governed by `inp.editing_id != 0` regardless of HFSM state.
+
+2. **Layer 2 — Optional `Default_UI_Mode_Router` (`bifrost/mode_router.odin`):** Call `ui_coordinator_enable_default_mode_router(&coord)` on `UI_Coordinator_State` to enable the built-in interaction hierarchy `Normal(Navigating | Pane_Resize)` and `Overlay(Filter_Input | Command_Palette | Modal)` with `.Deep` `(H*)` history restoration on `.Dismiss`, automatic `Ctrl+P` trapping during `Overlay.Modal`, `Splitter_Submode.Resize` restoration across overlays, `wants_focus_id`-safe filter reconciliation, and clean reset on `load_ui_workspace_from_xitdb` while keeping `pinned_moment` orthogonal.
+
 
 

@@ -8,6 +8,7 @@ import "core:time"
 import "core:unicode/utf8"
 import actor "actor:."
 import heimdall "heimdall:."
+import verdandi "verdandi:."
 
 
 // =============================================================================
@@ -73,6 +74,10 @@ UI_Msg_Palette_Toggle :: struct {
 	open: bool,
 }
 
+UI_Msg_Mode_Event :: struct {
+	event: UI_Mode_Event,
+}
+
 UI_Msg_Datalog_Ready :: struct {
 	row_count:   int,
 	col_count:   int,
@@ -113,6 +118,7 @@ UI_Msg :: union {
 	UI_Msg_Scroll_Viewport,
 	UI_Msg_Search_Input,
 	UI_Msg_Palette_Toggle,
+	UI_Msg_Mode_Event,
 	UI_Msg_Datalog_Ready,
 	UI_Msg_Diff_Ready,
 	UI_Msg_Batch,
@@ -302,6 +308,222 @@ UI_Coordinator_State :: struct {
 
 	// Optional Heimdall telemetry recorder (falls back to `heimdall.default_recorder()` when nil)
 	recorder:              ^heimdall.Recorder,
+
+	// Optional Track 22 `verdandi` Default UI Mode Router (`nil` when disabled)
+	mode_router:           ^Default_UI_Mode_Router,
+}
+
+// Enables the opt-in `Default_UI_Mode_Router` on `coord` (idempotent).
+// Stored as a heap-owned pointer so `spawn_ui_coordinator` / `actor.spawn` value copies
+// never invalidate `mode_router.machine.def`.
+ui_coordinator_enable_default_mode_router :: proc(
+	coord: ^UI_Coordinator_State,
+	filter_widget_id: Maybe(string) = nil,
+) -> bool {
+	if coord == nil {
+		return false
+	}
+	if coord.mode_router != nil && coord.mode_router.initialized {
+		if id, has_id := filter_widget_id.?; has_id {
+			coord.mode_router.ctx.filter_widget_id   = id
+			coord.mode_router.ctx.filter_widget_hash = hash_id(id) if len(id) > 0 else 0
+		}
+		return true
+	}
+
+	router := coord.mode_router
+	owned_new := false
+	if router == nil {
+		alloc_err: mem.Allocator_Error
+		router, alloc_err = new(Default_UI_Mode_Router, coord.allocator)
+		if alloc_err != nil || router == nil {
+			return false
+		}
+		owned_new = true
+	}
+	resolved_filter_id := filter_widget_id.? or_else "search_box"
+	if !default_mode_router_init(router, coord.allocator, resolved_filter_id) {
+		if owned_new {
+			free(router, coord.allocator)
+		}
+		return false
+	}
+	coord.mode_router = router
+	sync_verdandi_mode_badge(&coord.input, &router.machine)
+	coord.dirty        = true
+	coord.layout_dirty = true
+	return true
+}
+
+// Dispatches a `UI_Mode_Event` into `coord.mode_router` and mirrors palette, `(H*)` resize,
+// and mode badge state onto `coord`.
+ui_coordinator_dispatch_mode :: proc(
+	coord: ^UI_Coordinator_State,
+	ev: UI_Mode_Event,
+) -> verdandi.Dispatch_Status {
+	if coord == nil || coord.mode_router == nil || !coord.mode_router.initialized {
+		return .Unhandled
+	}
+	r := coord.mode_router
+	prev_state  := r.machine.active_leaf
+	was_overlay := default_mode_router_is_in(r, .Overlay)
+	was_filter  := prev_state == .Filter_Input
+
+	status := default_mode_router_dispatch(r, ev)
+	if status == .Handled {
+		ui_sync_after_mode_transition(coord, prev_state, was_overlay, was_filter)
+	}
+	return status
+}
+
+@(private)
+ui_sync_after_mode_transition :: proc(
+	coord: ^UI_Coordinator_State,
+	prev_state: UI_Mode_State,
+	was_overlay: bool,
+	was_filter: bool,
+) {
+	r := coord.mode_router
+	if r == nil || !r.initialized {
+		return
+	}
+
+	in_palette := default_mode_router_is_in(r, .Command_Palette)
+	coord.palette_open    = in_palette
+	coord.palette.is_open = in_palette
+	if in_palette && prev_state != .Command_Palette {
+		set_text(&coord.input, coord.palette.input_id, "")
+		coord.palette.dirty = true
+		update_palette_matches(&coord.palette, &coord.input, "")
+		coord.input.wants_focus_id = hash_id(coord.palette.input_id)
+	}
+
+	if prev_state == .Modal && r.machine.active_leaf != .Modal {
+		r.ctx.modal_capture_id = 0
+	}
+
+	if prev_state == .Pane_Resize && r.machine.active_leaf != .Pane_Resize && r.ctx.resize_splitter_id != 0 {
+		set_scope_submode_by_hash(&coord.input, r.ctx.resize_splitter_id, 0)
+		if coord.input.wants_focus_id == r.ctx.resize_splitter_id {
+			coord.input.wants_focus_id = 0
+		}
+		if r.machine.active_leaf == .Navigating {
+			r.ctx.resize_splitter_id = 0
+		}
+	}
+
+	if r.machine.active_leaf == .Filter_Input && prev_state != .Filter_Input && r.ctx.filter_widget_hash != 0 {
+		if coord.input.focused_id != r.ctx.filter_widget_hash {
+			coord.input.wants_focus_id = r.ctx.filter_widget_hash
+		}
+	} else if was_filter && r.machine.active_leaf != .Filter_Input && r.ctx.filter_widget_hash != 0 {
+		if coord.input.wants_focus_id == r.ctx.filter_widget_hash {
+			coord.input.wants_focus_id = 0
+		}
+		if coord.input.editing_id == r.ctx.filter_widget_hash {
+			coord.input.editing_id = 0
+		}
+		if r.machine.active_leaf == .Navigating && coord.input.focused_id == r.ctx.filter_widget_hash && len(coord.primary_list_id) > 0 {
+			coord.input.wants_focus_id = hash_id(coord.primary_list_id)
+		}
+	}
+
+	if prev_state == .Navigating && r.machine.active_leaf == .Pane_Resize {
+		if r.ctx.resize_splitter_id == 0 && coord.input.focused_id != 0 {
+			if f_idx, ok := coord.layout_ctx.id_map[coord.input.focused_id]; ok && coord.layout_ctx.nodes[f_idx].config.splitter {
+				r.ctx.resize_splitter_id = coord.input.focused_id
+			}
+		}
+		if r.ctx.resize_splitter_id != 0 {
+			set_scope_submode_by_hash(&coord.input, r.ctx.resize_splitter_id, u8(Splitter_Submode.Resize))
+		}
+	}
+
+	if was_overlay && r.machine.active_leaf == .Pane_Resize && r.ctx.resize_splitter_id != 0 {
+		set_scope_submode_by_hash(&coord.input, r.ctx.resize_splitter_id, u8(Splitter_Submode.Resize))
+		if was_filter || coord.input.focused_id != r.ctx.resize_splitter_id {
+			coord.input.wants_focus_id = r.ctx.resize_splitter_id
+		}
+	}
+
+	sync_verdandi_mode_badge(&coord.input, &r.machine)
+	coord.dirty        = true
+	coord.layout_dirty = true
+}
+
+@(private)
+ui_reconcile_mode_router :: proc(state: ^UI_Coordinator_State) -> (changed: bool) {
+	if state == nil || state.mode_router == nil || !state.mode_router.initialized {
+		return false
+	}
+	r := state.mode_router
+
+	// 1. Reconcile non-palette capturing modals (`Overlay.Modal`)
+	pal_h := hash_id(state.palette.id)
+	non_pal_modal := state.input.active_capture_id != 0 && state.input.active_capture_id != pal_h
+	if non_pal_modal {
+		r.ctx.modal_capture_id = state.input.active_capture_id
+		if !default_mode_router_is_in(r, .Modal) {
+			if ui_coordinator_dispatch_mode(state, .Open_Modal) == .Handled {
+				changed = true
+			}
+		}
+	}
+	if default_mode_router_is_in(r, .Modal) {
+		modal_dismissed := r.ctx.modal_capture_id != 0 && state.input.active_capture_id == 0
+		if modal_dismissed {
+			if ui_coordinator_dispatch_mode(state, .Dismiss) == .Handled {
+				changed = true
+			}
+		}
+	}
+
+	// 2. Reconcile inline filter input entry BEFORE splitter resize exit so mouse-clicking
+	// the filter box during `Normal.Pane_Resize` preserves `(H*)` `Pane_Resize` history.
+	filter_h := r.ctx.filter_widget_hash
+	in_filter := filter_h != 0 && (state.input.focused_id == filter_h || state.input.editing_id == filter_h)
+	pending_filter := filter_h != 0 && state.input.wants_focus_id == filter_h
+	if in_filter && default_mode_router_is_in(r, .Normal) {
+		if ui_coordinator_dispatch_mode(state, .Open_Filter) == .Handled {
+			changed = true
+		}
+	}
+
+	// 3. Reconcile keyboard splitter resize (`Normal.Pane_Resize`)
+	focused_splitter_resizing := false
+	if state.input.focused_id != 0 {
+		if f_idx, ok := state.layout_ctx.id_map[state.input.focused_id]; ok && state.layout_ctx.nodes[f_idx].config.splitter {
+			if get_scope_submode_by_hash(&state.input, state.input.focused_id) == u8(Splitter_Submode.Resize) {
+				focused_splitter_resizing = true
+			}
+		}
+	}
+
+	if focused_splitter_resizing && default_mode_router_active(r) == .Navigating {
+		r.ctx.resize_splitter_id = state.input.focused_id
+		if ui_coordinator_dispatch_mode(state, .Enter_Resize) == .Handled {
+			changed = true
+		}
+	} else if default_mode_router_active(r) == .Pane_Resize {
+		pending_restore := r.ctx.resize_splitter_id != 0 && state.input.wants_focus_id == r.ctx.resize_splitter_id
+		if !pending_restore && !focused_splitter_resizing {
+			if ui_coordinator_dispatch_mode(state, .Exit_Resize) == .Handled {
+				changed = true
+			}
+		}
+	}
+
+	// 4. Reconcile inline filter input exit (`Overlay.Filter_Input` -> `Normal (H*)`)
+	if filter_h != 0 && default_mode_router_active(r) == .Filter_Input && !in_filter && !pending_filter {
+		if ui_coordinator_dispatch_mode(state, .Dismiss) == .Handled {
+			changed = true
+		}
+	}
+
+	if changed || state.input.mode_badge_len == 0 {
+		sync_verdandi_mode_badge(&state.input, &r.machine)
+	}
+	return changed
 }
 
 // Configures `coord.recorder` and propagates it to `coord.screen`, `coord.layout_ctx`, and `coord.input`.
@@ -389,6 +611,11 @@ ui_coordinator_destroy :: proc(coord: ^UI_Coordinator_State) {
 		if sink.owned_ptr != nil && sink.free_fn != nil {
 			sink.free_fn(sink.owned_ptr, coord.allocator)
 		}
+	}
+	if coord.mode_router != nil {
+		default_mode_router_destroy(coord.mode_router)
+		free(coord.mode_router, coord.allocator)
+		coord.mode_router = nil
 	}
 	strings.builder_destroy(&coord.ansi_builder)
 	delete(coord.pending_inputs)
@@ -813,6 +1040,17 @@ ui_reduce_single_msg :: proc(state: ^UI_Coordinator_State, msg: UI_Msg) -> (is_t
 		state.urgent_input = true
 
 	case UI_Msg_Palette_Toggle:
+		if state.mode_router != nil && state.mode_router.initialized {
+			if m.open {
+				_ = ui_coordinator_dispatch_mode(state, .Open_Palette)
+			} else if default_mode_router_is_in(state.mode_router, .Command_Palette) {
+				_ = ui_coordinator_dispatch_mode(state, .Dismiss)
+			}
+			state.dirty        = true
+			state.layout_dirty = true
+			state.urgent_input = true
+			break
+		}
 		state.palette_open    = m.open
 		state.palette.is_open = m.open
 		if m.open {
@@ -821,6 +1059,12 @@ ui_reduce_single_msg :: proc(state: ^UI_Coordinator_State, msg: UI_Msg) -> (is_t
 			update_palette_matches(&state.palette, &state.input, "")
 			state.input.wants_focus_id = hash_id(state.palette.input_id)
 		}
+		state.dirty        = true
+		state.layout_dirty = true
+		state.urgent_input = true
+
+	case UI_Msg_Mode_Event:
+		_ = ui_coordinator_dispatch_mode(state, m.event)
 		state.dirty        = true
 		state.layout_dirty = true
 		state.urgent_input = true
@@ -1152,8 +1396,16 @@ ui_post_resolve_step :: proc(state: ^UI_Coordinator_State) -> (mutated: bool) {
 		state.active_moment_idx = state.latest_moment_idx
 		mutated = true
 	case "filter.focus":
-		state.input.wants_focus_id = hash_id("search_box")
-		mutated = true
+		if state.mode_router != nil && state.mode_router.initialized {
+			if ui_coordinator_dispatch_mode(state, .Open_Filter) == .Handled || default_mode_router_is_in(state.mode_router, .Filter_Input) {
+				filter_h := state.mode_router.ctx.filter_widget_hash
+				state.input.wants_focus_id = filter_h if filter_h != 0 else hash_id("search_box")
+				mutated = true
+			}
+		} else {
+			state.input.wants_focus_id = hash_id("search_box")
+			mutated = true
+		}
 	case "app.quit":
 		_ = ui_request_quit(state)
 		mutated = true
@@ -1251,6 +1503,9 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 			resolve_input(&state.input, &state.layout_ctx)
 			ui_pull_slot_to_vlist(state)
 			state_changed := ui_post_resolve_step(state)
+			if ui_reconcile_mode_router(state) {
+				state_changed = true
+			}
 			if state.input.focused_id != prev_focus ||
 			   state.input.editing_id != prev_edit ||
 			   state.input.pending_chord.active != prev_pending ||
@@ -1266,6 +1521,9 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 				ui_invoke_render_pass(state)
 				_ = ui_drain_side_effects(state, &state.ansi_builder)
 				resolve_input(&state.input, &state.layout_ctx)
+				if ui_reconcile_mode_router(state) && state.input.wants_focus_id != 0 {
+					resolve_input(&state.input, &state.layout_ctx)
+				}
 				state.layout_ctx.recorder = saved_lay_rec
 				state.input.recorder      = saved_inp_rec
 				state.input.triggered_action_id   = last_act_id
@@ -1292,6 +1550,7 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 			prev_edit    := state.input.editing_id
 			prev_pending := state.input.pending_chord.active
 			needs_rebuild := false
+			edge_rendered_mid_burst := false
 
 			for ev, ev_idx in events {
 				is_pure_hover := false
@@ -1306,13 +1565,46 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 				resolve_input(&state.input, &state.layout_ctx, ev)
 				ui_pull_slot_to_vlist(state)
 
-				palette_changed := update_command_palette(&state.palette, &state.input)
-				if palette_changed {
-					state.palette_open = state.palette.is_open
-					needs_rebuild      = true
+				palette_changed := false
+				if state.mode_router != nil && state.mode_router.initialized {
+					toggle_act := state.palette.toggle_action
+					if len(toggle_act) > 0 && was_action_triggered(&state.input, toggle_act) {
+						state.input.triggered_action_id   = 0
+						state.input.triggered_action_name = ""
+						ev_mode: UI_Mode_Event = .Dismiss if default_mode_router_is_in(state.mode_router, .Command_Palette) else .Open_Palette
+						if ui_coordinator_dispatch_mode(state, ev_mode) == .Handled {
+							palette_changed = true
+							needs_rebuild   = true
+						}
+					}
+					if !palette_changed {
+						palette_changed = update_command_palette(&state.palette, &state.input)
+						if palette_changed {
+							// Reconcile palette close BEFORE `ui_post_resolve_step` so palette-dispatched
+							// actions like `filter.focus` transition cleanly from `Normal`.
+							if !state.palette.is_open && default_mode_router_is_in(state.mode_router, .Command_Palette) {
+								_ = ui_coordinator_dispatch_mode(state, .Dismiss)
+							} else if state.palette.is_open && !default_mode_router_is_in(state.mode_router, .Command_Palette) {
+								if ui_coordinator_dispatch_mode(state, .Open_Palette) != .Handled {
+									state.palette.is_open = false
+								}
+							}
+							state.palette_open = state.palette.is_open
+							needs_rebuild      = true
+						}
+					}
+				} else {
+					palette_changed = update_command_palette(&state.palette, &state.input)
+					if palette_changed {
+						state.palette_open = state.palette.is_open
+						needs_rebuild      = true
+					}
 				}
 
 				state_changed := ui_post_resolve_step(state)
+				if ui_reconcile_mode_router(state) {
+					state_changed = true
+				}
 				if state_changed ||
 				   state.input.focused_id != prev_focus ||
 				   state.input.editing_id != prev_edit ||
@@ -1337,9 +1629,11 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 				}
 				if state.input.activated_id != 0 {
 					last_activated_id = state.input.activated_id
+					edge_rendered_mid_burst = false
 				}
 				if state.input.clicked_id != 0 {
 					last_clicked_id = state.input.clicked_id
+					edge_rendered_mid_burst = false
 				}
 				if state.input.scrolled_id != 0 {
 					last_scrolled_id = state.input.scrolled_id
@@ -1351,20 +1645,28 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 					last_disabled_msg = state.input.last_disabled_reason
 				}
 
-				// If a modal/focus/state transition occurred mid-burst and more events remain,
+				// If a modal/focus/state transition or edge trigger occurred mid-burst and more events remain,
 				// rebuild and reconcile immediately so subsequent events in the same burst see the updated tree.
-				if ev_idx + 1 < len(events) && (palette_changed || state_changed || state.input.wants_focus_id != 0) {
+				has_edge_trigger := state.input.activated_id != 0 ||
+					state.input.clicked_id != 0 ||
+					state.input.escape_modal_id != 0 ||
+					state.input.backdrop_clicked_id != 0
+				if ev_idx + 1 < len(events) && (palette_changed || state_changed || state.input.wants_focus_id != 0 || has_edge_trigger) {
 					saved_lay_rec := state.layout_ctx.recorder
 					saved_inp_rec := state.input.recorder
 					state.layout_ctx.recorder = disabled_recorder()
 					state.input.recorder      = disabled_recorder()
 					ui_invoke_render_pass(state)
 					resolve_input(&state.input, &state.layout_ctx)
+					if ui_reconcile_mode_router(state) && state.input.wants_focus_id != 0 {
+						resolve_input(&state.input, &state.layout_ctx)
+					}
 					state.layout_ctx.recorder = saved_lay_rec
 					state.input.recorder      = saved_inp_rec
 					prev_focus   = state.input.focused_id
 					prev_edit    = state.input.editing_id
 					prev_pending = state.input.pending_chord.active
+					edge_rendered_mid_burst = true
 				}
 			}
 
@@ -1378,8 +1680,8 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 			state.input.triggered_action_name = last_act_name
 			state.input.has_triggered_enum    = last_has_enum
 			state.input.triggered_enum_val    = last_enum_val
-			state.input.activated_id          = last_activated_id
-			state.input.clicked_id            = last_clicked_id
+			state.input.activated_id          = 0 if edge_rendered_mid_burst else last_activated_id
+			state.input.clicked_id            = 0 if edge_rendered_mid_burst else last_clicked_id
 			state.input.scrolled_id           = last_scrolled_id
 			state.input.text_changed_id       = last_text_changed
 			state.input.last_disabled_reason  = last_disabled_msg
@@ -1392,6 +1694,9 @@ ui_coordinator_flush_frame :: proc(state: ^UI_Coordinator_State) {
 				ui_invoke_render_pass(state)
 				_ = ui_drain_side_effects(state, &state.ansi_builder)
 				resolve_input(&state.input, &state.layout_ctx)
+				if ui_reconcile_mode_router(state) && state.input.wants_focus_id != 0 {
+					resolve_input(&state.input, &state.layout_ctx)
+				}
 				state.layout_ctx.recorder = saved_lay_rec
 				state.input.recorder      = saved_inp_rec
 

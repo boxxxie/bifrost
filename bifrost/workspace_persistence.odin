@@ -241,7 +241,20 @@ load_ui_workspace_db_coord :: proc(
 	} else {
 		coord.active_moment_idx = coord.latest_moment_idx
 	}
-	coord.dirty = true
+	if coord.mode_router != nil && coord.mode_router.initialized {
+		if coord.mode_router.ctx.resize_splitter_id != 0 {
+			set_scope_submode_by_hash(&coord.input, coord.mode_router.ctx.resize_splitter_id, 0)
+		}
+		if coord.input.focused_id != 0 {
+			cleanup_splitter_submode_on_blur(&coord.input, coord.input.focused_id)
+		}
+		_ = default_mode_router_reset(coord.mode_router)
+		coord.palette_open    = false
+		coord.palette.is_open = false
+		sync_verdandi_mode_badge(&coord.input, &coord.mode_router.machine)
+	}
+	coord.dirty        = true
+	coord.layout_dirty = true
 	return true
 }
 
