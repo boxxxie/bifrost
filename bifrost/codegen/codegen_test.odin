@@ -140,10 +140,11 @@ test_codegen_generate_directory_compiles_cleanly_with_odin_check :: proc(t: ^tes
 	defer free_all(context.temp_allocator)
 
 	// Locate workspace root (whether `odin test` runs from repo root or `bifrost/codegen`)
-	tmp_dir := ".tmp/codegen_test_pkg"
+	repo_root := "."
 	if !os.exists("bifrost") && os.exists("../../bifrost") {
-		tmp_dir = "../../.tmp/codegen_test_pkg"
+		repo_root = "../.."
 	}
+	tmp_dir := strings.concatenate({repo_root, "/.tmp/codegen_test_pkg"}, context.temp_allocator)
 	bifrost_rel := "../../bifrost"
 
 	_ = os.remove_all(tmp_dir)
@@ -196,10 +197,10 @@ test_codegen_generate_directory_compiles_cleanly_with_odin_check :: proc(t: ^tes
 			"odin",
 			"check",
 			tmp_dir,
-			"-collection:actor=./deps/heimdall/deps/sleipnir/actor",
-			"-collection:xitdb=./deps/xitdb/xitdb",
-			"-collection:heimdall=./deps/heimdall/heimdall",
-			"-collection:skadi=./deps/heimdall/deps/skadi/skadi",
+			strings.concatenate({"-collection:actor=", repo_root, "/deps/sleipnir/actor"}, context.temp_allocator),
+			strings.concatenate({"-collection:xitdb=", repo_root, "/deps/xitdb/xitdb"}, context.temp_allocator),
+			strings.concatenate({"-collection:heimdall=", repo_root, "/deps/heimdall/heimdall"}, context.temp_allocator),
+			strings.concatenate({"-collection:skadi=", repo_root, "/deps/heimdall/deps/skadi/skadi"}, context.temp_allocator),
 			"-no-entry-point",
 			"-custom-attribute:ui_actions,ui_action,ui_scope",
 			"-ignore-unknown-attributes",

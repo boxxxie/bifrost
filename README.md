@@ -140,16 +140,21 @@ main :: proc() {
 
 ```bash
 # Shared Odin collection flags (matching ols.json)
-COLLECTIONS="-collection:actor=./deps/heimdall/deps/sleipnir/actor -collection:xitdb=./deps/xitdb/xitdb -collection:heimdall=./deps/heimdall/heimdall -collection:skadi=./deps/heimdall/deps/skadi/skadi"
+COLLECTIONS=(
+  -collection:actor=./deps/sleipnir/actor
+  -collection:xitdb=./deps/xitdb/xitdb
+  -collection:heimdall=./deps/heimdall/heimdall
+  -collection:skadi=./deps/heimdall/deps/skadi/skadi
+)
 
 # Unit & verification suites (layout, renderer, focus scopes, 2D spatial nav, keymaps, widgets, actors, heimdall)
-odin test bifrost $COLLECTIONS -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+odin test bifrost "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
 
 # AST keymap & ATDD code generator tests
 odin test bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
 
 # 4-layer ATDD executable specifications (@(scenario) + in-memory VT verification)
-odin test tests $COLLECTIONS -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
+odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
 
 # Standalone AST keymap & ATDD code generator CLI
 odin run tools/bifrost_gen -- <target_dir>
@@ -169,8 +174,8 @@ Every example runs a deterministic, zero-leak headless verification walkthrough 
 Demonstrates Clay-style 2D flexbox sizing, splitters, auto-edit search, 2D virtualized tables, 4-bit junction box merging, and Which-Key popups across Tokyo Night, Nord, and Gruvbox themes.
 
 ```bash
-odin run examples/widget_gallery -vet -strict-style -vet-packages:bifrost,main
-odin run examples/widget_gallery -- --live-tty
+odin run examples/widget_gallery "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/widget_gallery "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```
 
 ![Bifrost Widget Gallery](docs/assets/screenshots/widget_gallery.png)
@@ -179,8 +184,8 @@ odin run examples/widget_gallery -- --live-tty
 Combines multi-line syntax-highlighted editing ([`ui_text_area`](docs/widget/text_area.md)), virtualized collapsible trees ([`ui_tree`](docs/widget/tree.md)), H* focus-scoped tab containers ([`ui_tabs`](docs/widget/tabs.md)), and high-density 2x4 sub-cell Braille telemetry + 8-level sparklines ([`ui_canvas`](docs/widget/canvas_and_sparkline.md)).
 
 ```bash
-odin run examples/widget_showcase -vet -strict-style -vet-packages:bifrost,main
-odin run examples/widget_showcase -- --live-tty
+odin run examples/widget_showcase "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/widget_showcase "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```
 
 **Tab 1: Multi-Line Editor & Architecture Tree**
@@ -193,8 +198,8 @@ odin run examples/widget_showcase -- --live-tty
 4-column drillable Harel focus scopes with Shallow (H) and Deep (H*) memory, word-wrapped cards, F6 pane cycling, priority sorting, and immutable `xitdb` time-travel undo/redo.
 
 ```bash
-odin run examples/kanban_board -vet -strict-style -vet-packages:bifrost,main
-odin run examples/kanban_board -- --live-tty
+odin run examples/kanban_board "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/kanban_board "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```
 
 ![Bifrost Kanban Board](docs/assets/screenshots/kanban_board.png)
@@ -203,8 +208,8 @@ odin run examples/kanban_board -- --live-tty
 Sleipnir producer actors streaming events into `xitdb` moments with 1,000-message burst coalescing, structured log virtual viewport slicing, health cards, and live Braille sparkline telemetry.
 
 ```bash
-odin run examples/log_monitor -vet -strict-style -vet-packages:bifrost,main
-odin run examples/log_monitor -- --live-tty
+odin run examples/log_monitor "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/log_monitor "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```
 
 ![Bifrost Log & Metrics Monitor](docs/assets/screenshots/log_monitor.png)
@@ -213,8 +218,8 @@ odin run examples/log_monitor -- --live-tty
 Live runtime switching between Vim, Helix, and Emacs modal styles, 2-step chord resolution, Which-Key floating cards, zero-CGO OSC 52 terminal clipboard synchronization, and live rebind persistence.
 
 ```bash
-odin run examples/keymap_workbench -vet -strict-style -vet-packages:bifrost,main
-odin run examples/keymap_workbench -- --live-tty
+odin run examples/keymap_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/keymap_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```
 
 ![Bifrost Keymap Workbench](docs/assets/screenshots/keymap_workbench.png)
@@ -223,8 +228,8 @@ odin run examples/keymap_workbench -- --live-tty
 Full-featured terminal database explorer and time-travel inspector for `xitdb` (supports either an in-memory multi-moment demo database or any `.xit` file path passed on the CLI). Features a live recursive `ui_tree` over `@m` moments (`Hash_Map`, `Counted_Hash_Map`, `Sorted_Map`, `Array_List`, `Linked_Array_List`, `Hash_Set`), a zero-copy `xitdb_slice_viewport` 2D slot inspector with prefix/substring filtering and `xitdb.history_of` temporal lineage, an interactive Layer 5 Datalog & Layer 2 `transact_script` workbench (`ui_text_area`) with 5 presets, and a `xitdb.diff_moments` structural diff viewer paired with a 2x4 sub-cell Braille root-slot offset curve (`ui_canvas`) and per-moment mutation sparkline (`ui_sparkline`).
 
 ```bash
-odin run examples/xitdb_explorer -vet -strict-style -vet-packages:bifrost,main
-odin run examples/xitdb_explorer -- --live-tty [optional/path/to/db.xit]
+odin run examples/xitdb_explorer "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/xitdb_explorer "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty [optional/path/to/db.xit]
 ```
 
 **Tab 1: Zero-Copy Slot Inspector & Temporal Lineage (`history_of`)**
@@ -240,16 +245,16 @@ odin run examples/xitdb_explorer -- --live-tty [optional/path/to/db.xit]
 3-tab columnar `.arrow` telemetry workbench (`1:Arrow IPC Records`, `2:Span Call-Tree & Heat`, `3:Scope Latency Stats`) combining unbounded dynamic `Heimdall_Segment_Store` loading with sticky-header [`ui_table`](docs/widget/virtual_list_and_table.md) views, `ui_tree` span heat bars, `ui_sparkline` duration curves, `ui_canvas` Braille ANSI diff curves, and a live 30 FPS-capped runtime HUD (`FPS`, frame latency, `%CPU`, `VmRSS`, and Odin tracking-allocator heap usage).
 
 ```bash
-odin run examples/heimdall_inspector -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema -vet -strict-style -vet-packages:bifrost,main
-odin run examples/heimdall_inspector -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema -- --live-tty
+odin run examples/heimdall_inspector "${COLLECTIONS[@]}" -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/heimdall_inspector "${COLLECTIONS[@]}" -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema -- --live-tty
 ```
 
 ### 8. 1,000,000-Row SIMD CSV Grid Workbench (`examples/csv_workbench`)
 High-speed 2D tabular workbench built on `ui_table` (`MAX_TABLE_COLS :: 256`) and `CSV_Grid_Table` (`#simd[32]u8` RFC 4180 quote-parity sparse row indexer). Loads real multi-megabyte PitchBook (`74,356` rows) and HubSpot (`190` columns) CSV files in tens of milliseconds, scales to `1,000,000` virtual rows (`m`), pins frozen left columns (`p` with `║`/`╫` dividers), sorts numeric and text columns in a single `O(N)` pass (`s` or header click), resizes columns (`+`/`-`/`0` or divider drag), filters across all columns (`/`), and supports `O(1)` interval multi-row selection (`x`, `Ctrl+A`, `Ctrl+I`) plus a full-record vertical field inspector modal (`i`).
 
 ```bash
-odin run examples/csv_workbench -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
-odin run examples/csv_workbench -custom-attribute:telemetry_schema -- --live-tty [optional/path/to/file.csv]
+odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty [optional/path/to/file.csv]
 ```
 
 ---

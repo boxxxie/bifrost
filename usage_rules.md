@@ -13,15 +13,20 @@ Operational guide for developers and AI coding agents building Terminal User Int
 
 ```bash
 # Shared Odin collection flags (matching ols.json)
-COLLECTIONS="-collection:actor=./deps/heimdall/deps/sleipnir/actor -collection:xitdb=./deps/xitdb/xitdb -collection:heimdall=./deps/heimdall/heimdall -collection:skadi=./deps/heimdall/deps/skadi/skadi"
+COLLECTIONS=(
+  -collection:actor=./deps/sleipnir/actor
+  -collection:xitdb=./deps/xitdb/xitdb
+  -collection:heimdall=./deps/heimdall/heimdall
+  -collection:skadi=./deps/heimdall/deps/skadi/skadi
+)
 
 # Check a consumer package or Bifrost itself with strict style & vet gates
-odin check bifrost $COLLECTIONS -no-entry-point -custom-attribute:telemetry_schema -vet -strict-style -disallow-do -warnings-as-errors
+odin check bifrost "${COLLECTIONS[@]}" -no-entry-point -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
 
 # Run unit tests (Odin's tracking allocator is active automatically)
-odin test bifrost $COLLECTIONS -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
+odin test bifrost "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost
 odin test bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,telemetry_schema,no_temp_lint -vet -strict-style
-odin test tests $COLLECTIONS -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
+odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema -vet -strict-style -vet-packages:bifrost,bifrost_tests
 
 # Generate AST keymap dispatchers (`ui_actions_gen.odin`) or ATDD glue (`dsl_atdd_gen.odin`)
 odin run tools/bifrost_gen -- <target_pkg_dir>
@@ -31,7 +36,7 @@ odin run tools/bifrost_gen -- --atdd tests
 odin run tools/bifrost_gen -- --lint-temp <target_pkg_dir>
 ```
 
-4. **OLS Collections (`ols.json`)**: Map `bifrost` (`./bifrost`), `actor` (`./deps/heimdall/deps/sleipnir/actor`), `xitdb` (`./deps/xitdb/xitdb`), `heimdall` (`./deps/heimdall/heimdall`), and `skadi` (`./deps/heimdall/deps/skadi/skadi`) in [OLS configuration](https://raw.githubusercontent.com/DanielGavin/ols/master/misc/ols.schema.json) so editor diagnostics match CLI builds.
+4. **OLS Collections (`ols.json`)**: Map `bifrost` (`./bifrost`), `actor` (`./deps/sleipnir/actor`), `xitdb` (`./deps/xitdb/xitdb`), `heimdall` (`./deps/heimdall/heimdall`), and `skadi` (`./deps/heimdall/deps/skadi/skadi`) in [OLS configuration](https://raw.githubusercontent.com/DanielGavin/ols/master/misc/ols.schema.json) so editor diagnostics match CLI builds.
 
 ## 2. Execution Modes & Mandatory 6-Step Frame Pipeline
 
@@ -123,14 +128,14 @@ Every widget is zero-allocation in steady state, storing state in fixed-capacity
 
 | Subsystem | Source Files | Key Public Types & Procedures | Extended Documentation |
 | :--- | :--- | :--- | :--- |
-| **Layout Engine** | `bifrost/layout.odin` | `Layout_Context`, `Box_Config`, `begin_layout`, `end_layout`, `container`, `leaf`, `fit`, `grow`, `fixed`, `percent`, `pad_all`, `pad_xy`, `get_rect`, `get_inner_rect`, `nav_target`, `hash_id`, `hash_local_id`, `hash_local_idi`, `current_scope_hash` | `docs/widget/primitives_and_scopes.md`, `conductor/tracks/layout_and_renderer_20261103/spec.md` |
-| **Cell Renderer & Links** | `bifrost/renderer.odin` | `Screen`, `Paint_Spec`, `Styled_Span`, `screen_init`, `screen_destroy`, `screen_resize`, `begin_frame`, `render_layout`, `screen_diff_ansi`, `screen_export_html`, `rgb`, `ansi256`, `ansi16`, `ui_label`, `ui_link` (OSC 8), `ui_modal`, `surface_merge_box_cell` | `docs/widget/primitives_and_scopes.md`, `conductor/tracks/log_stream_and_table_controls_20261108/spec.md` |
+| **Layout Engine** | `bifrost/layout.odin` | `Layout_Context`, `Box_Config`, `begin_layout`, `end_layout`, `container`, `leaf`, `fit`, `grow`, `fixed`, `percent`, `pad_all`, `pad_xy`, `get_rect`, `get_inner_rect`, `nav_target`, `hash_id`, `hash_local_id`, `hash_local_idi`, `current_scope_hash` | `docs/widget/primitives_and_scopes.md`, `conductor/archive/layout_and_renderer_20261103/spec.md` |
+| **Cell Renderer & Links** | `bifrost/renderer.odin` | `Screen`, `Paint_Spec`, `Styled_Span`, `screen_init`, `screen_destroy`, `screen_resize`, `begin_frame`, `render_layout`, `screen_diff_ansi`, `screen_export_html`, `rgb`, `ansi256`, `ansi16`, `ui_label`, `ui_link` (OSC 8), `ui_modal`, `surface_merge_box_cell` | `docs/widget/primitives_and_scopes.md`, `conductor/archive/log_stream_and_table_controls_20261108/spec.md` |
 | **Focus Scopes & 2D Spatial Nav** | `bifrost/focus_scope.odin`, `bifrost/spatial_nav.odin`, `bifrost/input.odin` | `Input_State`, `Widget_State_Store`, `Focus_Flags`, `ui_scope`, `resolve_input`, `apply_input_highlights`, `is_focused`, `is_editing`, `is_scope_selected`, `is_hovered`, `was_activated`, `was_clicked`, `request_focus` | `docs/NAVIGATION_AND_DSL_GUIDE.md` |
 | **Keymap & Chord Engine** | `bifrost/keymap.odin` | `Keymap_Style` (`.Vim`, `.Helix`, `.Emacs`), `Action_Spec`, `Keymap_Table`, `set_keymap_style`, `cycle_keymap_style`, `register_actions_struct`, `register_action_spec`, `bind_chord`, `set_action_guard`, `rebind_action_chord`, `was_action_triggered`, `triggered_action` | `docs/NAVIGATION_AND_DSL_GUIDE.md`, `examples/keymap_workbench/main.odin` |
-| **AST Codegen & Linter CLI** | `bifrost/codegen/codegen.odin`, `bifrost/codegen/atdd_codegen.odin`, `tools/bifrost_gen/main.odin` | `@(ui_actions)`, `@(ui_action="...")`, `@(ui_scope="...")`, `@(scenario)`, `@(no_temp_lint)`, `generate_directory`, `generate_atdd_directory`, `check_temp_allocator_hygiene_directory` | `docs/NAVIGATION_AND_DSL_GUIDE.md`, `conductor/tracks/keymap_chord_dsl_and_ast_gen_20261104/spec.md` |
-| **Terminal & ANSI/Kitty Parser** | `bifrost/terminal.odin`, `bifrost/terminal_posix.odin`, `bifrost/terminal_windows.odin`, `bifrost/ansi_parser.odin` | `Terminal`, `Terminal_Options`, `Input_Stream_Reader`, `terminal_init`, `terminal_deinit`, `terminal_poll_event`, `terminal_winsize`, `parse_ansi_input`, `mouse_event_from_sgr_pixels` | `conductor/tracks/terminal_and_input_parser_20261103/spec.md`, `conductor/tracks/windows_terminal_and_github_actions_ci_20261106/spec.md` |
-| **Sleipnir Coordinator & Effects** | `bifrost/ui_coordinator.odin`, `bifrost/ui_actions_effects.odin` | `UI_Coordinator_State`, `UI_Msg`, `UI_Side_Effect`, `spawn_ui_coordinator`, `ui_coordinator_init`, `ui_coordinator_flush_frame`, `bind_actor_action`, `on_ui_action`, `bind_button_action`, `ui_cmd_*`, `flush_osc52_clipboard` | `docs/NAVIGATION_AND_DSL_GUIDE.md`, `conductor/tracks/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md` |
-| **`xitdb` Bridge & Persistence** | `bifrost/xitdb_bridge.odin`, `bifrost/workspace_persistence.odin` | `Xitdb_Shared_Handle`, `Xitdb_Worker_State`, `Xitdb_Worker_Msg`, `xitdb_slice_viewport`, `save_ui_workspace_to_xitdb`, `load_ui_workspace_from_xitdb` | `conductor/tracks/sleipnir_actor_action_routing_20261104/spec.md`, `examples/xitdb_explorer/main.odin` |
+| **AST Codegen & Linter CLI** | `bifrost/codegen/codegen.odin`, `bifrost/codegen/atdd_codegen.odin`, `tools/bifrost_gen/main.odin` | `@(ui_actions)`, `@(ui_action="...")`, `@(ui_scope="...")`, `@(scenario)`, `@(no_temp_lint)`, `generate_directory`, `generate_atdd_directory`, `check_temp_allocator_hygiene_directory` | `docs/NAVIGATION_AND_DSL_GUIDE.md`, `conductor/archive/keymap_chord_dsl_and_ast_gen_20261104/spec.md` |
+| **Terminal & ANSI/Kitty Parser** | `bifrost/terminal.odin`, `bifrost/terminal_posix.odin`, `bifrost/terminal_windows.odin`, `bifrost/ansi_parser.odin` | `Terminal`, `Terminal_Options`, `Input_Stream_Reader`, `terminal_init`, `terminal_deinit`, `terminal_poll_event`, `terminal_winsize`, `parse_ansi_input`, `mouse_event_from_sgr_pixels` | `conductor/archive/terminal_and_input_parser_20261103/spec.md`, `conductor/archive/windows_terminal_and_github_actions_ci_20261106/spec.md` |
+| **Sleipnir Coordinator & Effects** | `bifrost/ui_coordinator.odin`, `bifrost/ui_actions_effects.odin` | `UI_Coordinator_State`, `UI_Msg`, `UI_Side_Effect`, `spawn_ui_coordinator`, `ui_coordinator_init`, `ui_coordinator_flush_frame`, `bind_actor_action`, `on_ui_action`, `bind_button_action`, `ui_cmd_*`, `flush_osc52_clipboard` | `docs/NAVIGATION_AND_DSL_GUIDE.md`, `conductor/archive/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md` |
+| **`xitdb` Bridge & Persistence** | `bifrost/xitdb_bridge.odin`, `bifrost/workspace_persistence.odin` | `Xitdb_Shared_Handle`, `Xitdb_Worker_State`, `Xitdb_Worker_Msg`, `xitdb_slice_viewport`, `save_ui_workspace_to_xitdb`, `load_ui_workspace_from_xitdb` | `conductor/archive/sleipnir_actor_action_routing_20261104/spec.md`, `examples/xitdb_explorer/main.odin` |
 | **Heimdall Arrow Telemetry** | `bifrost/heimdall_bridge.odin` | `Heimdall_Segment_Store`, `Heimdall_Runtime_Metrics`, `ui_coordinator_set_recorder`, `set_thread_default_recorder`, `heimdall_store_init`, `heimdall_store_load_prefix_incremental`, `heimdall_sample_runtime_metrics` | `examples/heimdall_inspector/main.odin`, `tests/spec_heimdall_integration.odin` |
 
 ### Widget Suite Catalog
@@ -140,19 +145,19 @@ Every widget is zero-allocation in steady state, storing state in fixed-capacity
 | **Primitives, Buttons & Modals** | `bifrost/layout.odin`, `bifrost/renderer.odin`, `bifrost/input.odin` | `container`, `leaf`, `ui_scope`, `ui_label`, `ui_link`, `ui_button`, `ui_modal` | `docs/widget/primitives_and_scopes.md` |
 | **Single-Line Text Input & Filter** | `bifrost/text_input.odin` | `ui_text_input`, `get_text`, `set_text`, `was_text_changed`, `xitdb_filter_init`, `xitdb_filter_update`, `xitdb_filter_map_row` | `docs/widget/text_input.md` |
 | **Multi-Line Syntax Text Editor** | `bifrost/text_area.odin` | `ui_text_area` (`.None`, `.Odin`, `.Cue`, `.Custom`), `text_area_init`, `text_area_destroy`, `get_text_area`, `set_text_area`, `get_text_area_cursor` | `docs/widget/text_area.md`, `docs/WIDGETS_GUIDE.md` |
-| **2D Tables, Virtual Lists & SIMD CSV** | `bifrost/table.odin`, `bifrost/scroll.odin`, `bifrost/csv_grid.odin` | `ui_table` (`ui_virtual_table`), `ui_table_row`, `ui_table_is_col_visible`, `ui_virtual_list`, `resolve_table_columns`, `csv_grid_load_file`, `csv_grid_set_filter`, `csv_grid_set_sort`, `table_selection_init` | `docs/widget/virtual_list_and_table.md`, `conductor/tracks/table_ui_enhancements_20261109/spec.md` |
+| **2D Tables, Virtual Lists & SIMD CSV** | `bifrost/table.odin`, `bifrost/scroll.odin`, `bifrost/csv_grid.odin` | `ui_table` (`ui_virtual_table`), `ui_table_row`, `ui_table_is_col_visible`, `ui_virtual_list`, `resolve_table_columns`, `csv_grid_load_file`, `csv_grid_set_filter`, `csv_grid_set_sort`, `table_selection_init` | `docs/widget/virtual_list_and_table.md`, `conductor/archive/table_ui_enhancements_20261109/spec.md` |
 | **Virtualized Collapsible Tree** | `bifrost/tree.odin` | `ui_tree`, `get_tree_selected_node`, `get_tree_activated_node`, `is_tree_node_expanded`, `set_tree_node_expanded` | `docs/widget/tree.md`, `docs/WIDGETS_GUIDE.md` |
 | **Focus-Scoped Tabs** | `bifrost/tabs.odin` | `ui_tabs`, `ui_tab_bar`, `get_active_tab`, `set_active_tab`, `was_tab_changed` | `docs/widget/tabs.md`, `docs/WIDGETS_GUIDE.md` |
 | **Interactive Pane Splitters** | `bifrost/splitter.odin` | `ui_splitter`, `get_split_size`, `nudge_splitter`, `bind_splitter_key` | `docs/widget/splitter.md` |
 | **Fuzzy Command Palette** | `bifrost/command_palette.odin` | `command_palette_init`, `register_command`, `ui_command_palette`, `update_command_palette` | `docs/widget/command_palette.md` |
 | **Breadcrumbs, Hints & Which-Key** | `bifrost/status_bars.odin` | `ui_focus_breadcrumb_bar`, `ui_key_hint_bar`, `ui_which_key_overlay` | `docs/widget/status_bars_and_which_key.md` |
 | **Braille Canvas & Sparklines** | `bifrost/canvas.odin` | `ui_canvas`, `canvas_init`, `canvas_draw_line`, `canvas_draw_rect`, `canvas_draw_series`, `ui_sparkline` | `docs/widget/canvas_and_sparkline.md`, `docs/WIDGETS_GUIDE.md` |
-| **Cartesian & Categorical Charts** | `bifrost/chart.odin` | `ui_chart` (`.Braille_Line`, `.Braille_Dots`, `.Braille_Step`, `.Braille_Area`), `ui_bar_chart` (`.Vertical`, `.Horizontal`) | `conductor/tracks/charts_and_plots_20261108/spec.md`, `tests/spec_chart.odin` |
-| **Form Controls** | `bifrost/form_controls.odin` | `ui_checkbox`, `ui_switch`, `ui_radio_group`, `ui_slider`, `ui_dropdown` | `conductor/tracks/form_controls_20261108/spec.md`, `tests/spec_form_controls.odin` |
-| **Progress, Gauges & Spinners** | `bifrost/progress.odin` | `ui_progress_bar` (1/8th sub-cell blocks), `ui_gauge` (threshold colors), `ui_spinner` (`SPINNER_DOTS`, `SPINNER_LINE`, `SPINNER_PULSE`, `SPINNER_MOON`) | `conductor/tracks/progress_and_spinners_20261108/spec.md`, `tests/spec_progress.odin` |
-| **Rich Paragraphs & Markdown** | `bifrost/paragraph.odin` | `ui_paragraph` (`[]Styled_Span` word wrapping), `ui_markdown` (headings, lists, quotes, code spans/fences, rules) | `conductor/tracks/rich_text_and_markdown_20261108/spec.md`, `tests/spec_paragraph.odin` |
-| **Dialogs, Toasts & Tooltips** | `bifrost/dialogs.odin` | `ui_confirm_dialog`, `ui_alert`, `ui_prompt`, `toast_push`, `toast_update`, `toast_dismiss`, `ui_toast_stack`, `ui_tooltip` | `conductor/tracks/dialogs_toasts_tooltips_20261108/spec.md`, `tests/spec_dialogs.odin` |
-| **Auto-Scrolling Log Stream** | `bifrost/log_stream.odin` | `ui_log_viewer` (`tail -f` auto-follow, unread badge, `Log_Level` filtering), `log_level_colors` | `conductor/tracks/log_stream_and_table_controls_20261108/spec.md`, `tests/spec_log_stream.odin` |
+| **Cartesian & Categorical Charts** | `bifrost/chart.odin` | `ui_chart` (`.Braille_Line`, `.Braille_Dots`, `.Braille_Step`, `.Braille_Area`), `ui_bar_chart` (`.Vertical`, `.Horizontal`) | `conductor/archive/charts_and_plots_20261108/spec.md`, `tests/spec_chart.odin` |
+| **Form Controls** | `bifrost/form_controls.odin` | `ui_checkbox`, `ui_switch`, `ui_radio_group`, `ui_slider`, `ui_dropdown` | `conductor/archive/form_controls_20261108/spec.md`, `tests/spec_form_controls.odin` |
+| **Progress, Gauges & Spinners** | `bifrost/progress.odin` | `ui_progress_bar` (1/8th sub-cell blocks), `ui_gauge` (threshold colors), `ui_spinner` (`SPINNER_DOTS`, `SPINNER_LINE`, `SPINNER_PULSE`, `SPINNER_MOON`) | `conductor/archive/progress_and_spinners_20261108/spec.md`, `tests/spec_progress.odin` |
+| **Rich Paragraphs & Markdown** | `bifrost/paragraph.odin` | `ui_paragraph` (`[]Styled_Span` word wrapping), `ui_markdown` (headings, lists, quotes, code spans/fences, rules) | `conductor/archive/rich_text_and_markdown_20261108/spec.md`, `tests/spec_paragraph.odin` |
+| **Dialogs, Toasts & Tooltips** | `bifrost/dialogs.odin` | `ui_confirm_dialog`, `ui_alert`, `ui_prompt`, `toast_push`, `toast_update`, `toast_dismiss`, `ui_toast_stack`, `ui_tooltip` | `conductor/archive/dialogs_toasts_tooltips_20261108/spec.md`, `tests/spec_dialogs.odin` |
+| **Auto-Scrolling Log Stream** | `bifrost/log_stream.odin` | `ui_log_viewer` (`tail -f` auto-follow, unread badge, `Log_Level` filtering), `log_level_colors` | `conductor/archive/log_stream_and_table_controls_20261108/spec.md`, `tests/spec_log_stream.odin` |
 
 ## 4. Critical Architectural Rules (`DO` & `DON'T`)
 
@@ -217,7 +222,7 @@ When working on a specific widget, bridge, or subsystem, look up detailed APIs a
 
 ```bash
 # Inspect exported types, struct fields, and procedure signatures in package bifrost
-odin doc ./bifrost -custom-attribute:telemetry_schema
+odin doc ./bifrost "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema
 
 # Inspect AST keymap & ATDD codegen APIs
 odin doc ./bifrost/codegen -custom-attribute:ui_actions,ui_action,ui_scope,scenario,no_temp_lint
@@ -247,15 +252,15 @@ For subsystems and newer Track 15–21 widgets that do not yet have a standalone
 | Topic / Component | Specification & Design Doc | Executable Spec (`tests/`) |
 | :--- | :--- | :--- |
 | **Master Track Registry** | `conductor/tracks.md` | `tests/dsl_bifrost.odin` |
-| **Actor-Driven TUI Architecture** | `conductor/tracks/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md` | `tests/spec_actor_tui_integration.odin` |
-| **POSIX & Windows ConPTY Terminal + ANSI/Kitty/SGR Parser** | `conductor/tracks/terminal_and_input_parser_20261103/spec.md`, `conductor/tracks/windows_terminal_and_github_actions_ci_20261106/spec.md` | `tests/spec_ansi_parser.odin` |
-| **Form Controls (`ui_checkbox`, `ui_switch`, `ui_radio_group`, `ui_slider`, `ui_dropdown`)** | `conductor/tracks/form_controls_20261108/spec.md` | `tests/spec_form_controls.odin` |
-| **Progress Bars, Gauges & Spinners (`ui_progress_bar`, `ui_gauge`, `ui_spinner`)** | `conductor/tracks/progress_and_spinners_20261108/spec.md` | `tests/spec_progress.odin` |
-| **Cartesian 2D & Categorical Bar Charts (`ui_chart`, `ui_bar_chart`)** | `conductor/tracks/charts_and_plots_20261108/spec.md` | `tests/spec_chart.odin` |
-| **Rich Text Paragraphs & Markdown Viewer (`ui_paragraph`, `ui_markdown`)** | `conductor/tracks/rich_text_and_markdown_20261108/spec.md` | `tests/spec_paragraph.odin` |
-| **Modal Dialogs, Toasts & Tooltips (`ui_confirm_dialog`, `ui_alert`, `ui_prompt`, `ui_toast_stack`, `ui_tooltip`)** | `conductor/tracks/dialogs_toasts_tooltips_20261108/spec.md` | `tests/spec_dialogs.odin` |
-| **Auto-Scrolling Log Stream & OSC 8 Links (`ui_log_viewer`, `ui_link`)** | `conductor/tracks/log_stream_and_table_controls_20261108/spec.md` | `tests/spec_log_stream.odin` |
-| **256-Col `ui_table`, Frozen Columns & SIMD `CSV_Grid_Table`** | `conductor/tracks/table_ui_enhancements_20261109/spec.md`, `conductor/tracks/table_ui_enhancements_20261109/ui_tables_code_example.md` | `bifrost/csv_grid_test.odin` |
+| **Actor-Driven TUI Architecture** | `conductor/archive/actor_xitdb_tui_20261103/building_an_actor_driven_odin_tui.md` | `tests/spec_actor_tui_integration.odin` |
+| **POSIX & Windows ConPTY Terminal + ANSI/Kitty/SGR Parser** | `conductor/archive/terminal_and_input_parser_20261103/spec.md`, `conductor/archive/windows_terminal_and_github_actions_ci_20261106/spec.md` | `tests/spec_ansi_parser.odin` |
+| **Form Controls (`ui_checkbox`, `ui_switch`, `ui_radio_group`, `ui_slider`, `ui_dropdown`)** | `conductor/archive/form_controls_20261108/spec.md` | `tests/spec_form_controls.odin` |
+| **Progress Bars, Gauges & Spinners (`ui_progress_bar`, `ui_gauge`, `ui_spinner`)** | `conductor/archive/progress_and_spinners_20261108/spec.md` | `tests/spec_progress.odin` |
+| **Cartesian 2D & Categorical Bar Charts (`ui_chart`, `ui_bar_chart`)** | `conductor/archive/charts_and_plots_20261108/spec.md` | `tests/spec_chart.odin` |
+| **Rich Text Paragraphs & Markdown Viewer (`ui_paragraph`, `ui_markdown`)** | `conductor/archive/rich_text_and_markdown_20261108/spec.md` | `tests/spec_paragraph.odin` |
+| **Modal Dialogs, Toasts & Tooltips (`ui_confirm_dialog`, `ui_alert`, `ui_prompt`, `ui_toast_stack`, `ui_tooltip`)** | `conductor/archive/dialogs_toasts_tooltips_20261108/spec.md` | `tests/spec_dialogs.odin` |
+| **Auto-Scrolling Log Stream & OSC 8 Links (`ui_log_viewer`, `ui_link`)** | `conductor/archive/log_stream_and_table_controls_20261108/spec.md` | `tests/spec_log_stream.odin` |
+| **256-Col `ui_table`, Frozen Columns & SIMD `CSV_Grid_Table`** | `conductor/archive/table_ui_enhancements_20261109/spec.md`, `conductor/archive/table_ui_enhancements_20261109/ui_tables_code_example.md` | `bifrost/csv_grid_test.odin` |
 
 ### Step 4: Study & Run Reference Applications (`examples/`)
 

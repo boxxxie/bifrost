@@ -245,6 +245,7 @@ ui_gauge :: proc(
 
 	if s != nil {
 		gauge_cfg := cfg
+		gauge_cfg.thresholds = nil
 		if len(cfg.thresholds) > 0 {
 			th_copy := make([]Gauge_Threshold, len(cfg.thresholds), context.temp_allocator)
 			copy(th_copy, cfg.thresholds)

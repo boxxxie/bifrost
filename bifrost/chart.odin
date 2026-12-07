@@ -217,6 +217,7 @@ ui_chart :: proc(
 			ds_copy := make([]Chart_Dataset, len(cfg.datasets), context.temp_allocator)
 			for ds, i in cfg.datasets {
 				ds_copy[i] = ds
+				ds_copy[i].data = nil
 				if len(ds.data) > 0 {
 					data_copy := make([][2]f64, len(ds.data), context.temp_allocator)
 					copy(data_copy, ds.data)
@@ -281,6 +282,7 @@ ui_bar_chart :: proc(
 
 	if s != nil {
 		bar_cfg := cfg
+		bar_cfg.data = nil
 		if len(cfg.data) > 0 {
 			data_copy := make([]Bar_Data, len(cfg.data), context.temp_allocator)
 			copy(data_copy, cfg.data)
