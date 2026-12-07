@@ -210,6 +210,9 @@ ui_chart :: proc(
 
 	if s != nil {
 		chart_cfg := cfg
+		chart_cfg.datasets      = nil
+		chart_cfg.x_axis.labels = nil
+		chart_cfg.y_axis.labels = nil
 		if len(cfg.datasets) > 0 {
 			ds_copy := make([]Chart_Dataset, len(cfg.datasets), context.temp_allocator)
 			for ds, i in cfg.datasets {
