@@ -297,6 +297,7 @@ ui_spinner :: proc(
 
 	if s != nil {
 		spinner_cfg := cfg
+		spinner_cfg.custom_frames = nil
 		if len(cfg.custom_frames) > 0 {
 			cf_copy := make([]string, len(cfg.custom_frames), context.temp_allocator)
 			copy(cf_copy, cfg.custom_frames)

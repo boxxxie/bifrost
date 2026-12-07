@@ -553,8 +553,8 @@ append_tree_node_recursive :: proc(
 		return
 	}
 
-	it, it_err := xitdb.cursor_iterator(cur)
-	if it_err != nil {
+	it: xitdb.Cursor_Iterator
+	if it_err := xitdb.cursor_iterator_init(&it, cur); it_err != nil {
 		return
 	}
 
@@ -1849,6 +1849,9 @@ run_explorer :: proc(live_tty: bool, seed_only: bool, custom_db_path: string) ->
 	}
 	if len(resolved_db_path) > 0 {
 		fc, f_err := xitdb.core_buffered_file_open(resolved_db_path, 2 * 1024 * 1024)
+		if f_err == .File_Locked && !seed_only {
+			fc, f_err = xitdb.core_buffered_file_open(resolved_db_path, 2 * 1024 * 1024, flags = {.Read}, lock = false)
+		}
 		if f_err == nil {
 			core = fc
 			using_file = true

@@ -387,7 +387,7 @@ When using `UI_Coordinator_State`, bind UI actions and buttons directly to `slei
 package demo
 
 import "../../bifrost"
-import actor "../../deps/sleipnir/actor"
+import actor "actor:."
 
 wire_coordinator :: proc(
 	coord: ^bifrost.UI_Coordinator_State,
@@ -480,7 +480,7 @@ Run the generator and execute the ATDD suite with:
 
 ```bash
 odin run tools/bifrost_gen -- --atdd tests
-odin test tests -custom-attribute:scenario
+odin test tests "${COLLECTIONS[@]}" -custom-attribute:scenario,telemetry_schema
 ```
 
 ---

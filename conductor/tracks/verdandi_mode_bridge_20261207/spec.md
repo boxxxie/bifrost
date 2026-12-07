@@ -1,7 +1,7 @@
 # Specification: Generic `verdandi` HFSM Mode Bridge & Optional UI Mode Router
 
 ## 1. Overview
-Introduce first-class, zero-allocation [`package verdandi`](../../../deps/verdandi) Hierarchical Finite State Machine (HFSM) support in `package bifrost` using a two-layer architecture:
+Introduce first-class, zero-allocation `package verdandi` (planned submodule `deps/verdandi`) Hierarchical Finite State Machine (HFSM) support in `package bifrost` using a two-layer architecture:
 
 1. **Layer 1 — Generic `verdandi` Bridge (`bifrost/verdandi_bridge.odin`):** Polymorphic helpers parameterized on `$State_ID, $Event_ID, $Ctx, $Payload` so **any** Bifrost application (both synchronous Mode A immediate-mode loops and Mode B `UI_Coordinator_State` apps) can bring its own app-specific `verdandi.Machine` and connect it to `bifrost/keymap.odin` (`Action_Spec.availability`), `bifrost/status_bars.odin` (`ui_key_hint_bar`, `ui_focus_breadcrumb_bar`, `ui_which_key_overlay`), and `bifrost/workspace_persistence.odin` (`snapshot_names` / `hydrate_by_name`).
 2. **Layer 2 — Optional Default Preset (`bifrost/mode_router.odin`):** A batteries-included, opt-in `Default_UI_Mode_Router` for `UI_Coordinator_State` (`bifrost/ui_coordinator.odin`) modeling standard TUI top-level interaction modes with `(H*)` deep history restoration, explicit `Definition` ownership, and deterministic reconciliation with imperative widget state.

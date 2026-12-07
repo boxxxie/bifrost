@@ -597,10 +597,11 @@ ui_paragraph :: proc(
 
 	// Prepare spans if text provided
 	para_cfg := cfg
+	para_cfg.spans = nil
 	if para_cfg.wrap_mode == .None && !para_cfg.no_wrap {
 		para_cfg.wrap_mode = .Words
 	}
-	if len(para_cfg.spans) == 0 && len(para_cfg.text) > 0 {
+	if len(cfg.spans) == 0 && len(para_cfg.text) > 0 {
 		def_fg := para_cfg.fg if para_cfg.fg.kind != .Default else Color{}
 		def_bg := para_cfg.bg if para_cfg.bg.kind != .Default else Color{}
 		temp_spans := make([]Styled_Span, 1, context.temp_allocator)
@@ -611,9 +612,9 @@ ui_paragraph :: proc(
 			style = para_cfg.style,
 		}
 		para_cfg.spans = temp_spans
-	} else if len(para_cfg.spans) > 0 {
-		sp_copy := make([]Styled_Span, len(para_cfg.spans), context.temp_allocator)
-		copy(sp_copy, para_cfg.spans)
+	} else if len(cfg.spans) > 0 {
+		sp_copy := make([]Styled_Span, len(cfg.spans), context.temp_allocator)
+		copy(sp_copy, cfg.spans)
 		para_cfg.spans = sp_copy
 	}
 
