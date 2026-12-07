@@ -20,4 +20,4 @@
 - **`core:odin/parser` error recovery + `-export-semantics:<json|cbor>` (`#7848`, `#7871`, `#7876`)**: Improves AST/parser tooling resilience over partially edited files and exposes resolved compiler semantics directly.
 
 ### `dev-2026-12`
-- **Allocator-free `hodgepodge_sort` (`#8618`)**: In `bifrost/csv_grid.odin`, `slice.sort_by` automatically dispatches to `sort_by_constant` (`hodgepodge_sort`) for constant comparators (`csv_sort_less_asc` / `csv_sort_less_desc`).
+- **Allocator-free `hodgepodge_sort` (`#8618`)**: In `bifrost/csv_grid.odin`, `slice.sort_by` uses `hodgepodge_sort` and automatically dispatches to `sort_by_constant` for constant comparators (`csv_sort_less_asc` / `csv_sort_less_desc`) when built with `-o:speed` or `-o:aggressive` (`ODIN_OPTIMIZATION_MODE >= .Speed`).

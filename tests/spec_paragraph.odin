@@ -180,3 +180,45 @@ spec_markdown_parser_ast_elements :: proc(t: ^testing.T) {
 	then.node_rect_is("md_narrow_grow", bifrost.Rect{x = 0, y = 0, w = 20, h = 3})
 	then.vt_contains_text("Product a * b wraps", true)
 }
+
+@(test)
+@(scenario)
+spec_paragraph_stack_local_and_empty_spans :: proc(t: ^testing.T) {
+	_ = scenario(t, w = 36, h = 5)
+
+	// Stack-local non-empty and zero-length spans slices must render cleanly
+	// without triggering Odin dev-2026-12 stack-escape warnings.
+	upon.rendering_frame(proc(ctx: ^bifrost.Layout_Context, scr: ^bifrost.Screen) {
+		if bifrost.container(ctx, "root", {dir = .Column, width = bifrost.fixed(36), height = bifrost.fixed(4)}) {
+			local_spans := [2]bifrost.Styled_Span{
+				{text = "Ready ", fg = bifrost.rgb(100, 220, 140), style = {.Bold}},
+				{text = "now"},
+			}
+			bifrost.ui_paragraph(ctx, scr, "para_local", bifrost.Paragraph_Config{
+				width  = bifrost.fixed(36),
+				height = bifrost.fixed(1),
+				spans  = local_spans[:],
+			})
+
+			bifrost.ui_paragraph(ctx, scr, "para_empty_with_text", bifrost.Paragraph_Config{
+				width  = bifrost.fixed(36),
+				height = bifrost.fixed(1),
+				spans  = local_spans[:0],
+				text   = "Fallback text",
+			})
+
+			bifrost.ui_paragraph(ctx, scr, "para_empty_both", bifrost.Paragraph_Config{
+				width  = bifrost.fixed(36),
+				height = bifrost.fixed(1),
+				spans  = local_spans[:0],
+			})
+		}
+	})
+
+	then.vt_row_contains_text(0, "Ready now", true)
+	then.cell_style_has(0, 0, .Bold, true)
+	then.cell_colors_at_are(0, 0, bifrost.rgb(100, 220, 140), bifrost.Color{})
+	then.vt_row_contains_text(1, "Fallback text", true)
+	then.node_rect_is("para_empty_both", bifrost.Rect{x = 0, y = 2, w = 36, h = 1})
+	then.cell_at_is(0, 2, ' ', 1)
+}

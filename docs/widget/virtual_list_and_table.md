@@ -174,6 +174,13 @@ When virtual scrolling through variable-length data, naive auto-sizing causes co
 Run the flagship 1,000,000-row SIMD CSV workbench (`examples/csv_workbench`) to test real PitchBook and Attio CSV benchmarks (`74,356` rows, `190` columns, and `1,000,000`-row virtual scaling):
 
 ```bash
-odin run examples/csv_workbench -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
-odin run examples/csv_workbench -custom-attribute:telemetry_schema -- --live-tty
+COLLECTIONS=(
+  -collection:bifrost=./bifrost
+  -collection:actor=./deps/sleipnir/actor
+  -collection:xitdb=./deps/xitdb/xitdb
+  -collection:heimdall=./deps/heimdall/heimdall
+  -collection:skadi=./deps/heimdall/deps/skadi/skadi
+)
+odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -vet -strict-style -vet-packages:bifrost,main
+odin run examples/csv_workbench "${COLLECTIONS[@]}" -custom-attribute:telemetry_schema -- --live-tty
 ```

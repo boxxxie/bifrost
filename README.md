@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/boxxxie/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/boxxxie/bifrost/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/Version-v0.1.0-blue.svg)](CHANGELOG.md)
-[![Odin](https://img.shields.io/badge/Odin-dev--2026--09%2B-3882D2)](https://odin-lang.org/)
+[![Odin](https://img.shields.io/badge/Odin-dev--2026--12%2B-3882D2)](https://odin-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Linux%20%7C%20macOS%20%7C%20Windows-4A5568)](.github/workflows/ci.yml)
 [![Memory](https://img.shields.io/badge/Memory-Zero--Alloc%20Widgets%20%7C%200%20Leaks-00C853)](docs/WIDGETS_GUIDE.md)
@@ -141,6 +141,7 @@ main :: proc() {
 ```bash
 # Shared Odin collection flags (matching ols.json)
 COLLECTIONS=(
+  -collection:bifrost=./bifrost
   -collection:actor=./deps/sleipnir/actor
   -collection:xitdb=./deps/xitdb/xitdb
   -collection:heimdall=./deps/heimdall/heimdall

@@ -417,7 +417,8 @@ xitdb_read_collection_count :: proc(
 	coll_cur := resolve_collection_cursor(moment_cur, collection_name) or_return
 	slot := xitdb.cursor_slot(coll_cur) or_return
 	if slot.tag == .Hash_Map || slot.tag == .Hash_Set {
-		it := xitdb.cursor_iterator(coll_cur) or_return
+		it: xitdb.Cursor_Iterator
+		xitdb.cursor_iterator_init(&it, coll_cur) or_return
 		n: i64 = 0
 		key_buf: [256]u8
 		for {
@@ -532,6 +533,7 @@ xitdb_slice_viewport :: proc(
 
 	rows := make([dynamic]Xitdb_Row_View, 0, int(max_fetch), alloc)
 
+	it: xitdb.Cursor_Iterator
 	#partial switch coll_tag {
 	case .None, .Bytes, .Short_Bytes, .Uint, .Int, .Float:
 		val_str := xitdb_format_cursor_preview(target_cur, alloc)
@@ -558,11 +560,10 @@ xitdb_slice_viewport :: proc(
 
 	case .Array_List, .Linked_Array_List:
 		seek_start := i64(0) if has_active_filter else clamped_start
-		it: xitdb.Cursor_Iterator
 		if coll_tag == .Array_List {
-			it = xitdb.cursor_iterator_array_list_from_index(target_cur, seek_start) or_return
+			xitdb.cursor_iterator_array_list_from_index_init(&it, target_cur, seek_start) or_return
 		} else {
-			it = xitdb.cursor_iterator_linked_array_list_from_index(target_cur, seek_start) or_return
+			xitdb.cursor_iterator_linked_array_list_from_index_init(&it, target_cur, seek_start) or_return
 		}
 		row_idx := seek_start
 		matched_idx := seek_start
@@ -602,20 +603,19 @@ xitdb_slice_viewport :: proc(
 		}
 
 	case .Sorted_Map, .Sorted_Set:
-		it: xitdb.Cursor_Iterator
 		row_idx := clamped_start
 		matched_idx: i64 = 0
 		if filter.kind == .Key_Prefix && len(filter.prefix) > 0 {
-			it = xitdb.cursor_iterator_sorted_from_key(target_cur, transmute([]u8)filter.prefix) or_return
+			xitdb.cursor_iterator_sorted_from_key_init(&it, target_cur, transmute([]u8)filter.prefix) or_return
 			row_idx = it.index
 		} else if filter.kind == .Key_Range && len(filter.lower_key) > 0 {
-			it = xitdb.cursor_iterator_sorted_from_key(target_cur, transmute([]u8)filter.lower_key) or_return
+			xitdb.cursor_iterator_sorted_from_key_init(&it, target_cur, transmute([]u8)filter.lower_key) or_return
 			row_idx = it.index
 		} else if has_active_filter {
-			it = xitdb.cursor_iterator_sorted_from_index(target_cur, 0) or_return
+			xitdb.cursor_iterator_sorted_from_index_init(&it, target_cur, 0) or_return
 			row_idx = 0
 		} else {
-			it = xitdb.cursor_iterator_sorted_from_index(target_cur, clamped_start) or_return
+			xitdb.cursor_iterator_sorted_from_index_init(&it, target_cur, clamped_start) or_return
 			matched_idx = clamped_start
 		}
 
@@ -680,7 +680,7 @@ xitdb_slice_viewport :: proc(
 		}
 
 	case:
-		it := xitdb.cursor_iterator(target_cur) or_return
+		xitdb.cursor_iterator_init(&it, target_cur) or_return
 		row_idx: i64 = 0
 		matched_idx: i64 = 0
 		key_buf: [256]u8
