@@ -1,0 +1,8 @@
+{
+  "track_id": "verdandi_mode_bridge_20261207",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-12-07T18:30:00+08:00",
+  "updated_at": "2026-12-07T18:30:00+08:00",
+  "description": "Add a generic package verdandi HFSM bridge for Bifrost keymaps, status bars, and xitdb persistence, plus an opt-in Default_UI_Mode_Router preset for UI_Coordinator_State while preserving focus_scope.odin, editing_id guards, and ansi_parser.odin"
+}

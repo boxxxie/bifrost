@@ -116,3 +116,8 @@ This file tracks all major tracks for the `bifrost` project. Each track has its 
 
 - [x] **Track 21: Table UI Enhancements & High-Performance Data Grid (`bifrost/table.odin`, `bifrost/scroll.odin`, `bifrost/csv_grid.odin`)**
   *Link: [./tracks/table_ui_enhancements_20261109/](./tracks/table_ui_enhancements_20261109/)*
+
+---
+
+- [ ] **Track 22: Generic `verdandi` HFSM Mode Bridge & Optional UI Mode Router (`bifrost/verdandi_bridge.odin`, `bifrost/mode_router.odin`, `bifrost/ui_coordinator.odin`, `bifrost/status_bars.odin`)**
+  *Link: [./tracks/verdandi_mode_bridge_20261207/](./tracks/verdandi_mode_bridge_20261207/)*
