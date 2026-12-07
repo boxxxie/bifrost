@@ -22,4 +22,3 @@
 
 ### `dev-2026-12`
 - **Allocator-free `hodgepodge_sort` (`#8618`)**: In `bifrost/csv_grid.odin`, constant-comparator specialization (`-o:speed`) + Powersort/drop-merge directly accelerates already-mostly-sorted CSV columns with zero heap allocations and guaranteed stability.
-- **`map_entry` pointer stability (`#8643`)**: Low exposure in `bifrost` (31 `map[` references across `bifrost/`, `tests/`, and `examples/`; single `delete_key` call at `bifrost/input.odin:813`).
